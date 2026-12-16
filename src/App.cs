@@ -1,0 +1,230 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection;
+using System.Security.Principal;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using System.Threading.Tasks;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Threading;
+using System.ServiceProcess;
+using Forms=System.Windows.Forms;
+[assembly:AssemblyTitle("Sepehr Firewall")]
+[assembly:AssemblyCompany("Tick Lab")]
+[assembly:AssemblyVersion("0.1.0.0")]
+partial class App{
+ Window w; List<Entry> rows; bool busy,geo,fetching; DateTime next;
+ DispatcherTimer tick=new DispatcherTimer{Interval=TimeSpan.FromSeconds(30)};
+ T Get<T>(string name) where T:class{return w.FindName(name) as T;}
+ TextBlock Text(string n){return Get<TextBlock>(n);}
+ Button Btn(string n){return Get<Button>(n);}
+ DataGrid Table{get{return Get<DataGrid>("Table");}}
+ void Say(string s){Prompt(s,false,false);}
+ bool Ask(string s){return Prompt(s,true,false)==MessageBoxResult.Yes;}
+ [STAThread] public static int Main(string[] args){
+  try{
+   if(args.Contains("--probe"))return Tests.Probe();if(args.Contains("--test")){Tests.Run();return 0;}
+   if(args.Contains("--integration")){try{return Tests.Integration();}catch(Exception exc){return exc.HResult;}}if(args.Contains("--check")){Engine.Check();return 0;} var demo=args.Contains("--preview");
+   if(!demo&&!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)){
+    Process.Start(new ProcessStartInfo(Engine.Self){UseShellExecute=true,Verb="runas"});return 0;
+   }
+   bool first;
+   using(var gate=new Mutex(true,@"Global\Sepehr.PFW.1"+(demo?".Demo":""),out first)){
+    if(!first){MessageBox.Show("سپهر در حال اجراست.");return 1;}
+    var application=new Application();
+    var app=new App();app.Init(demo);
+    if(demo){app.Render();return 0;}
+    application.Run(app.w);
+   }
+   return 0;
+  }catch(Exception ex){if(args.Length>0)Console.Error.WriteLine(ex);else MessageBox.Show("اجرای سپهر ممکن نشد.\n"+ex.Message);return 1;}
+ }
+ void Init(bool demo){
+  using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))w=(Window)XamlReader.Load(stream);
+  var logo=new BitmapImage();
+  using(var img=Assembly.GetExecutingAssembly().GetManifestResourceStream("TickLab.png")){
+   logo.BeginInit();logo.CacheOption=BitmapCacheOption.OnLoad;logo.StreamSource=img;logo.EndInit();logo.Freeze();
+  }
+  Get<Image>("Brand").Source=logo;w.Icon=logo;
+  Get<System.Windows.Documents.Hyperlink>("Telegram").Click+=delegate{try{Process.Start(new ProcessStartInfo("https://t.me/ShrAlavifar"){UseShellExecute=true});}catch{Say("پیوند تلگرام باز نشد.");}};
+  ThemeInit(demo);if(demo)return;
+  rows=Engine.Read();
+  Btn("Apps").Click+=async delegate{
+   try{
+    Btn("Apps").IsEnabled=false;
+    var list=await Task.Run(()=>Engine.Catalog());
+    var item=Pick(list);
+    if(item==null)return;
+    if(item.Target==""){Say("مسیر نصب در ویندوز ثبت نشده است. فایل اجرایی را انتخاب کنید.");BrowseFile(item.Name);}
+    else if(item.Tree)Add(item.Name,item.Target,true);
+    else FileChoice(item.Name,item.Target);
+   }catch(Exception x){Say(x.Message);}finally{Btn("Apps").IsEnabled=true;}
+  };
+  Btn("Folder").Click+=delegate{
+   using(var d=new Forms.FolderBrowserDialog{Description="پوشهٔ اختصاصی برنامه را انتخاب کنید",ShowNewFolderButton=false})
+   if(d.ShowDialog()==Forms.DialogResult.OK)Add(Path.GetFileName(d.SelectedPath),d.SelectedPath,true);
+  };
+  Btn("FileBtn").Click+=delegate{BrowseFile(null);};
+  Btn("Stop").Click+=delegate{Change(true,false,false);};
+  Btn("Allow").Click+=delegate{Change(false,false,false);};
+  Btn("StopAll").Click+=delegate{Change(true,true,false);};
+  Btn("FreeAll").Click+=delegate{Change(false,true,false);};
+  Btn("Delete").Click+=delegate{Change(false,false,true);};
+  Btn("Details").Click+=delegate{Details();};
+  Table.MouseDoubleClick+=delegate{Details();};
+  Btn("Refresh").Click+=delegate{next=DateTime.MinValue;Network();Sync(false);};
+  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش پوشه فقط هنگام اجرای سپهر هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. خدمات مشترک، مرورگر و فایل‌های بیرون از پوشه را جداگانه بررسی کنید. «قوانین فعال» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
+  Btn("Geo").Click+=delegate{
+   if(geo)geo=false;
+   else geo=Ask("برای دریافت آی‌پی عمومی و موقعیت تقریبی، هر پنج دقیقه در این نشست به ipinfo.io درخواست ارسال شود؟ سرویس آی‌پی خروجی شما را می‌بیند. برای توقف دوباره همین دکمه را بزنید.");
+   next=DateTime.MinValue;Network();
+  };
+  w.Closing+=(s,e)=>{if(busy){e.Cancel=true;return;}if(rows.Any(r=>r.Block&&r.Tree))e.Cancel=!Ask("قوانین قبلی باقی می‌مانند. با بستن سپهر، شناسایی فایل‌های جدید متوقف می‌شود. خارج می‌شوید؟");};
+  w.Loaded+=delegate{Network();Sync(false);tick.Tick+=delegate{if(mode==2&&!busy)ApplyTheme();Network();Sync(false);};tick.Start();};
+ }
+ void BrowseFile(string title){
+  var d=new Microsoft.Win32.OpenFileDialog{Filter="فایل اجرایی|*.exe;*.com;*.scr",CheckFileExists=true};
+  if(d.ShowDialog(w)==true)FileChoice(title??Path.GetFileNameWithoutExtension(d.FileName),d.FileName);
+ }
+ void FileChoice(string name,string path){
+  var res=Prompt("پوشه و تمام زیرپوشه‌های این فایل هم بررسی شوند؟\nبله برای پوشهٔ اختصاصی برنامه و خیر برای همین فایل\n\n"+Path.GetDirectoryName(path),true,true);
+  if(res==MessageBoxResult.Yes)Add(name,Path.GetDirectoryName(path),true);
+  if(res==MessageBoxResult.No)Add(name,path,false);
+ }
+ Entry Pick(List<Entry> list){
+  var dialog=new Window{Owner=w,Title="برنامه‌های نصب‌شده و در حال اجرا",Width=790,Height=540,WindowStartupLocation=WindowStartupLocation.CenterOwner,FlowDirection=FlowDirection.RightToLeft,FontFamily=w.FontFamily,FontSize=15,Background=w.Background};
+  var layout=new DockPanel{Margin=new Thickness(18)};
+  var search=new TextBox{Background=Paint("Card"),Foreground=Paint("Ink"),Padding=new Thickness(10),Margin=new Thickness(0,8,0,10)};
+  var box=new ListBox{Background=Paint("Card"),Foreground=Paint("Ink"),ItemsSource=list,Padding=new Thickness(6)};
+  var label=new TextBlock{Text="نام برنامه یا بخشی از مسیر را بنویسید",Foreground=Paint("Ink")};
+  var ok=new Button{Content="انتخاب برنامه",IsDefault=true,Background=Paint("Soft"),Foreground=Paint("Ink"),Style=(Style)w.Resources[typeof(Button)],Margin=new Thickness(0,10,0,0)};
+  foreach(var c in new FrameworkElement[]{label,search,ok}){DockPanel.SetDock(c,c==ok?Dock.Bottom:Dock.Top);layout.Children.Add(c);}
+  layout.Children.Add(box);dialog.Content=layout;
+  search.TextChanged+=delegate{box.ItemsSource=list.Where(a=>a.ToString().IndexOf(search.Text.Trim(),StringComparison.CurrentCultureIgnoreCase)>=0).ToList();box.SelectedIndex=0;};
+  ok.Click+=delegate{if(box.SelectedItem!=null)dialog.DialogResult=true;};
+  box.MouseDoubleClick+=delegate{if(box.SelectedItem!=null)dialog.DialogResult=true;};
+  dialog.Loaded+=delegate{search.Focus();};
+  return dialog.ShowDialog()==true?(Entry)box.SelectedItem:null;
+ }
+ async void Add(string name,string path,bool tree){
+  if(busy)return;
+  var e=new Entry{Name=name,Target=path,Tree=tree};
+  if(rows.Any(a=>Engine.CI.Equals(a.Target,path))){Say("این مسیر در فهرست هست.");return;}
+  busy=true;Get<Grid>("PanelBody").IsEnabled=false;Text("Log").Text="در حال بررسی مسیرها…";
+  try{await Task.Run(()=>Engine.Scan(e));}finally{busy=false;Get<Grid>("PanelBody").IsEnabled=true;}
+  if(e.Count==0){Text("Log").Text=e.Warning;Say(e.Warning);return;}
+  if(!Ask(name+"\n"+path+"\n\n"+e.Count+" فایل اجرایی شناسایی شد. "+e.Warning+"\nبه فهرست اضافه شود؟ هنوز محدودیتی اعمال نمی‌شود.")){Text("Log").Text="افزودن لغو شد.";return;}
+  rows.Add(e);Sync(true);
+ }
+ void Details(){
+  var e=Table.SelectedItem as Entry;if(e==null){Say("ابتدا یک ردیف را انتخاب کنید.");return;}
+  var d=new Window{Owner=w,Title=e.Name,Width=800,Height=480,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=w.FontFamily,FontSize=14};
+  var plan=Engine.Plan(rows);
+  d.Content=new TextBox{Background=Paint("Card"),Foreground=Paint("Ink"),Text=e.Target+"\r\n"+e.Status+"    "+e.Warning+"\r\n\r\n"+string.Join("\r\n",e.Known.Select(p=>(plan.ContainsKey(Engine.Id(p,2))?"[درخواست قطع]  ":"[آزاد]  ")+p)),IsReadOnly=true,Padding=new Thickness(14),HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+  d.ShowDialog();
+ }
+ void Change(bool block,bool all,bool delete){
+  var set=all?rows.ToList():Table.SelectedItems.Cast<Entry>().ToList();
+  if(set.Count==0){Say("ردیفی انتخاب نشده است.");return;}
+  int count=set.SelectMany(e=>e.Known).Distinct(Engine.CI).Count();
+  if(!Ask((delete?"حذف ردیف‌ها و رفع محدودیت اختصاصی آن‌ها":block?"قطع ورودی و خروجی اینترنت و شبکهٔ محلی":"رفع قوانین اختصاصی سپهر")+"\n"+set.Count+" ردیف و "+count+" فایل شناسایی‌شده\n"+string.Join("\n",set.Take(6).Select(e=>e.Target))+(set.Count>6?"\n…":"")+"\n"+(block?"ابتدا برنامه‌های هدف را ببندید. فایل‌های جدید پوشه هم مشمول می‌شوند.":"محدودیت ردیف‌های مشترک باقی می‌ماند.")+"\nادامه می‌دهید؟"))return;
+  foreach(var e in set)if(delete)rows.Remove(e);else e.Block=block;
+  Sync(true);
+ }
+ void ShowRows(){
+  foreach(var item in rows)item.Tone=item.Status=="قوانین فعال"?(dark?"#4BE0C3":"#04796A"):item.Status=="بدون محدودیت سپهر"?(dark?"#B5CADF":"#475C77"):(dark?"#FFC37B":"#BA5217");
+  var chosen=Table.SelectedItems.Cast<Entry>().ToList();Table.ItemsSource=rows;Table.Items.Refresh();foreach(var e in chosen)if(rows.Contains(e)&&!Table.SelectedItems.Contains(e))Table.SelectedItems.Add(e);
+  Get<StackPanel>("Empty").Visibility=rows.Count==0?Visibility.Visible:Visibility.Collapsed;
+  Text("Summary").Text=rows.Count+" ردیف     •     "+rows.Count(x=>x.Block)+" درخواست قطع     •     "+rows.SelectMany(e=>e.Known).Distinct(Engine.CI).Count()+" فایل یکتا";
+ }
+ async void Sync(bool save){
+  if(busy)return;busy=true;
+  Get<Grid>("PanelBody").IsEnabled=false;
+  Text("Log").Text="در حال تطبیق قوانین با دیوارهٔ آتش ویندوز…";
+  string error=null;
+  try{
+   if(save)Engine.Save(rows);
+   error=await Task.Run(()=>{
+    using(var svc=new ServiceController("MpsSvc"))if(svc.Status!=ServiceControllerStatus.Running)throw new Exception("سرویس دیوارهٔ آتش اجرا نیست.");
+    return Engine.Sync(rows,false);
+   });
+  }catch(Exception ex){
+   error=ex.Message;
+   try{rows=Engine.Read();}catch{tick.Stop();}
+   foreach(var e in rows){e.Status="تأیید نشد";e.Tone="#BA5217";}
+  }finally{
+   ShowRows();busy=false;Get<Grid>("PanelBody").IsEnabled=true;
+   Text("Log").Foreground=error==null?(dark?Brushes.Aquamarine:Brushes.Teal):(dark?Brushes.Salmon:Brushes.Firebrick);
+   Text("Log").Text=DateTime.Now.ToString("HH:mm:ss")+"   •   "+(error??"بازبینی قوانین محلی انجام شد. پایش هر ۳۰ ثانیه تا زمان بستن برنامه ادامه دارد.");
+   Text("Log").ToolTip=Text("Log").Text;
+  }
+ }
+ async void Network(){
+  bool online=false;
+  try{dynamic n=Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B")));online=n.IsConnectedToInternet;Text("Net").Text=online?"●  متصل":"○  بدون اینترنت";}
+  catch{Text("Net").Text="نامشخص";}
+  Text("Net").Foreground=online?Brushes.Aquamarine:Brushes.Orange;
+  if(!geo||!online){
+   next=DateTime.MinValue;Btn("Geo").Content=geo?"توقف دریافت موقعیت":"نمایش موقعیت و آی‌پی عمومی";
+   Text("IpTitle").Text="آی‌پی محلی";Text("Ip").Text="—";
+   try{Text("Ip").Text=NetworkInterface.GetAllNetworkInterfaces().Where(i=>i.OperationalStatus==OperationalStatus.Up&&i.GetIPProperties().GatewayAddresses.Count>0).SelectMany(i=>i.GetIPProperties().UnicastAddresses).Where(a=>a.Address.AddressFamily==AddressFamily.InterNetwork).Select(a=>a.Address.ToString()).FirstOrDefault()??"—";}catch{}
+   return;
+  }
+  if(fetching||DateTime.UtcNow<next)return;
+  fetching=true;next=DateTime.UtcNow.AddMinutes(5);
+  Text("IpTitle").Text="آی‌پی عمومی";Text("Ip").Text="…";Btn("Geo").Content="در حال دریافت…";
+  try{
+   var req=WebRequest.CreateHttp("https://ipinfo.io/json"); req.AllowAutoRedirect=false;
+   var job=Task.Run(()=>{using(var resp=req.GetResponse())using(var reader=new StreamReader(resp.GetResponseStream()))return Engine.Json().Deserialize<Dictionary<string,string>>(reader.ReadToEnd());});
+   if(await Task.WhenAny(job,Task.Delay(8000))!=job){req.Abort();throw new System.TimeoutException();}
+   var info=await job;
+   if(!geo||next==DateTime.MinValue)return;
+   Text("Ip").Text=IPAddress.Parse(info["ip"]).ToString();
+   Btn("Geo").Content=info["city"]+" · "+info["country"];
+   Btn("Geo").ToolTip="برای توقف دریافت کلیک کنید";
+  }catch{if(geo){Text("Ip").Text="—";Btn("Geo").Content="نامشخص • توقف";}}
+  finally{fetching=false;}
+ }
+ void Render(){
+  rows=new List<Entry>();
+  foreach(var name in new[]{"Aurora Studio","Atlas Notes","Orbit Updater","Nimbus Player"}){
+   int i=rows.Count;
+   var e=new Entry{Name=name,Tree=i!=2,Target=@"C:\Apps\"+name+(i==2?@"\Update.exe":""),Block=i%2==0};
+   e.Known=Enumerable.Range(0,new[]{12,5,1,8}[i]).Select(j=>name+j).ToList();
+   e.Status=e.Block?"قوانین فعال":"بدون محدودیت سپهر";e.Tone=e.Block?"#04796A":"#475C77";rows.Add(e);
+  }
+  ShowRows();Text("Net").Text="●  متصل";Text("IpTitle").Text="آی‌پی عمومی";Text("Ip").Text="203.0.113.42";Btn("Geo").Content="تهران، ایران";
+  Text("Log").Text="پیش‌نمایش با داده‌های نمونه   •   پایش پوشه‌ها هر ۳۰ ثانیه";
+  var v=(FrameworkElement)w.Content;w.Content=null;v.FlowDirection=FlowDirection.RightToLeft;v.FontFamilyValue(w);
+  var size=new Size(1140,675);v.Measure(size);v.Arrange(new Rect(size));v.UpdateLayout();w.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));v.UpdateLayout();
+  var bmp=new RenderTargetBitmap(1140,675,96,96,PixelFormats.Pbgra32);var dv=new DrawingVisual();
+  using(var c=dv.RenderOpen()){c.DrawRectangle(w.Background,null,new Rect(size));c.DrawRectangle(new VisualBrush(v),null,new Rect(size));}
+  bmp.Render(dv);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
+  using(var f=File.Create("preview.png"))encoder.Save(f);
+ }
+}
+static class PreviewStyle{
+ public static void FontFamilyValue(this FrameworkElement element,Window window){
+  element.Resources=window.Resources;TextElementHelper(element,window);
+ }
+ static void TextElementHelper(FrameworkElement e,Window w){
+  e.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty,w.FontFamily);
+  e.SetValue(System.Windows.Documents.TextElement.FontSizeProperty,14.0);
+  e.SetValue(System.Windows.Documents.TextElement.ForegroundProperty,w.Foreground);
+ }
+}
+
+
+
+
+
+

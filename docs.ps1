@@ -1,0 +1,30 @@
+﻿$ErrorActionPreference='Stop'
+Set-Location $PSScriptRoot
+$head=@"
+<!doctype html><html lang="fa" dir="rtl" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سپهر | تیک لب</title>
+<style>
+:root{color-scheme:dark;--bg:#08131f;--card:#102131;--ink:#e1eafa;--accent:#56dfcd;--line:#294256}
+:root[data-theme=light]{color-scheme:light;--bg:#edf3f8;--card:white;--ink:#173550;--accent:#006d65;--line:#c6d6df}
+body{margin:auto;padding:3vw;max-width:980px;background:var(--bg);color:var(--ink);text-align:right;font:19px/1.95 Calibri,sans-serif}
+main{padding:clamp(16px,4vw,55px);border-radius:20px;background:var(--card);border:1px solid var(--line)}
+nav{display:flex;align-items:center;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px 18px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);color:var(--card)}
+h1,h2,a,strong{color:var(--accent)}h1{margin:0;font-size:1.75em}h2{font-size:1.35em;margin-top:1.6em}
+img{vertical-align:middle;border-radius:10px;max-width:100%}code{font:inherit;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}hr{border:1px solid var(--line)}li{margin-bottom:12px}
+</style><body><nav>پوسته‌ <button data-mode="dark">تاریک</button><button data-mode="light">روشن</button><button data-mode="system">سیستم</button></nav>
+<script>
+const media=matchMedia('(prefers-color-scheme:light)');let mode='dark';
+try{mode=localStorage.getItem('sepehr-theme')||mode}catch{}
+function update(){document.documentElement.dataset.theme=mode==='system'?(media.matches?'light':'dark'):mode;document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode))}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;update();try{localStorage.setItem('sepehr-theme',mode)}catch{}});
+media.addEventListener('change',update);update();
+</script><main>
+"@
+foreach($file in 'README','AGENTS','PROJECT_LOG'){
+ if(Test-Path "$file.md"){
+  $content=Get-Content "$file.md" -Encoding UTF8 -Raw
+  $name=if($file -eq 'README'){'Guide'}else{$file}
+  ($head+$content+'</main></body></html>')|Set-Content "$name.html" -Encoding UTF8
+ }
+}
