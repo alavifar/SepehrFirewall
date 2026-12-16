@@ -20,7 +20,7 @@
 <Grid Grid.Row="1" Margin="25,20,25,12" x:Name="PanelBody"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="Apps" Content="＋   برنامه‌های نصب‌شده" Background="#1164C0" Foreground="White"/><Button x:Name="Folder" Content="افزودن پوشه"/><Button x:Name="FileBtn" Content="افزودن فایل"/></StackPanel>
 <StackPanel><TextBlock Text="فهرست برنامه‌ها" FontWeight="Bold" FontSize="23"/><TextBlock x:Name="Summary" Foreground="{DynamicResource Muted}" Margin="0,6,0,0"/></StackPanel></DockPanel>
-<Border Grid.Row="1" Margin="0,16,0,12" Background="{DynamicResource Hint}" CornerRadius="8" Padding="14,11"><TextBlock Text="برای پوشش به‌روزرسان و راهنما، پوشهٔ اختصاصی برنامه را اضافه کنید. مسدودسازی شامل شبکهٔ محلی هم می‌شود." TextWrapping="Wrap"/></Border>
+<Border Grid.Row="1" Margin="0,16,0,12" Background="{DynamicResource Hint}" CornerRadius="8" Padding="14,11"><DockPanel><Button DockPanel.Dock="Right" x:Name="Offline" Background="#087668" Foreground="White" Content="اجرای ایزوله بدون شبکه"/><Button DockPanel.Dock="Right" x:Name="Helpers" Content="فایل‌های همراه"/><StackPanel VerticalAlignment="Center"><TextBlock FontWeight="Bold" Text="جداسازی شبکه برای اجرای موقت"/><TextBlock Text="در حالت عادی، قطع شامل شبکهٔ محلی هم می‌شود. برای سرویس‌ها «فایل‌های همراه» را ببینید." TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
 <Border Grid.Row="2" Background="{DynamicResource Card}" CornerRadius="10" Padding="10"><Grid>
 <DataGrid x:Name="Table" EnableRowVirtualization="True" IsReadOnly="True" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserAddRows="False" RowHeight="55" HeadersVisibility="Column" Background="{DynamicResource Card}" BorderThickness="0" GridLinesVisibility="Horizontal" RowBackground="{DynamicResource Card}" Foreground="{DynamicResource Ink}" HorizontalGridLinesBrush="{DynamicResource Soft}" SelectionMode="Extended" SelectionUnit="FullRow">
 <DataGrid.Resources><SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#D8EBFF"/><SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#11375B"/></DataGrid.Resources>
@@ -39,6 +39,7 @@
 </Grid>
 <Border Grid.Row="2" Background="{DynamicResource Card}" Padding="25,12"><DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0"><Image x:Name="Brand" Width="34" Height="34" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock VerticalAlignment="Center" FontFamily="Calibri" FontSize="16" Foreground="{DynamicResource Muted}">تهیه شده در گروه تیک لب - ادمین علوی فر   <Span FlowDirection="LeftToRight">Telegram:<Hyperlink x:Name="Telegram" Foreground="{DynamicResource Link}">ShrAlavifar</Hyperlink></Span></TextBlock></StackPanel><TextBlock FontSize="15" x:Name="Log" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" MaxHeight="65"/></DockPanel></Border>
 </Grid></Window>
+
 
 
 

@@ -13,6 +13,7 @@ public class Entry {
  public string Target {get;set;}
  public bool Tree {get;set;}
  public bool Block {get;set;}
+ public List<string> Extras = new List<string>();
  public List<string> Known = new List<string>();
  [ScriptIgnore] public string Status {get;set;}
  [ScriptIgnore] public string Tone {get;set;}
@@ -52,6 +53,10 @@ static class Engine {
  public static void Scan(Entry e){
   var files=new HashSet<string>(e.Block?e.Known:new List<string>(),CI);
   e.Warning=null;
+  foreach(var extra in e.Extras){
+   try{Guard(extra,false);files.Add(extra);}
+   catch{e.Warning="مسیر همراه قابل بررسی نیست. "+extra;}
+  }
   try{
    Guard(e.Target,e.Tree);
    if(!e.Tree){if(!File.Exists(e.Target))throw new Exception("فایل پیدا نشد.");files.Add(e.Target);}
@@ -74,7 +79,7 @@ static class Engine {
    }
    e.Known=files.OrderBy(x=>x,CI).ToList();
    if(e.Count==0)e.Warning="فایل اجرایی یافت نشد.";
-  }catch(Exception x){e.Warning=x.Message;}
+  }catch(Exception x){e.Warning=x.Message;if(e.Block){var retained=new HashSet<string>(e.Known,CI);retained.UnionWith(e.Extras.Where(p=>files.Contains(p)));e.Known=retained.ToList();}}
  }
  public static List<Entry> Catalog(){
   var map=new Dictionary<string,Entry>(CI);
@@ -126,6 +131,9 @@ static class Engine {
    dynamic policy=Com("FwPolicy2");
    bool enabled=policy.FirewallEnabled[1] && policy.FirewallEnabled[2] && policy.FirewallEnabled[4];
    int n=0;foreach(dynamic r in policy.Rules){string key=r.Name;if(key!=null)n++;}
+   var choices=new Dictionary<string,string>(CI);var warnings=new List<string>();
+   App.Candidates(new Entry(),choices,warnings);
+   Console.Error.WriteLine("Services "+choices.Count+" Warnings "+warnings.Count);
    dynamic test=Com("FWRule");test.Description="Sepehr - SepehrProbe.exe";test.Name="Sepehr check";test.ApplicationName=Self;test.Protocol=256;test.Direction=2;test.Profiles=Int32.MaxValue;test.Action=0;test.Enabled=true;
    Console.Error.WriteLine("Profiles "+enabled+" Rules "+n+" Catalog "+Catalog().Count+" Match "+Matches(test,Self,2)+" Addresses "+test.LocalAddresses+" "+test.RemoteAddresses+" Interfaces "+test.InterfaceTypes);
  }
@@ -174,6 +182,9 @@ static class Engine {
   return issue??(rows.Any(e=>e.Warning!=null)?"برخی مسیرها کامل بررسی نشدند. جزئیات ردیف را ببینید.":null);
  }
 }
+
+
+
 
 
 

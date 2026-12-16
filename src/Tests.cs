@@ -13,7 +13,10 @@ static class Tests {
   if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))return 10;
   if(Path.GetFileName(Engine.Self)!="SepehrProbe.exe")return 11;
   Engine.SetTestNamespace();
-  var e=new Entry{Target=Engine.Self,Block=true};
+  var dir=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+  Directory.CreateDirectory(dir);
+  var e=new Entry{Target=dir,Tree=true,Block=true};
+  e.Extras.Add(Engine.Self);
   var items=new List<Entry>{e};
   Engine.Self=Path.Combine(Path.GetDirectoryName(Engine.Self),"Sepehr.exe");
   int result=0;
@@ -25,6 +28,7 @@ static class Tests {
   }finally{
    items.Clear();
    if(Engine.Sync(items,false,true)!=null)result=15;
+   Directory.Delete(dir);
   }
   if(result==0&&Probe()!=0)result=16;
   return result;
@@ -46,6 +50,27 @@ static class Tests {
    two.Block=false;Check(Engine.Plan(rows).Count==0);
    var bad=new Entry{Target=Environment.SystemDirectory,Tree=true};Engine.Scan(bad);Check(bad.Warning!=null&&bad.Count==0);
    Check(Engine.Json().Deserialize<List<Entry>>(Engine.Json().Serialize(rows))[0].Count==2);
+   var external=new Entry{Target=a,Block=true};
+   external.Extras.Add(c);
+   var grouped=new List<Entry>{external};
+   Engine.Sync(grouped,true);
+   Check(Engine.Plan(grouped).Count==4 && external.Known.Contains(c));
+   var backed=Engine.Json().Deserialize<List<Entry>>(Engine.Json().Serialize(grouped));
+   Check(backed[0].Extras[0]==c);
+   Check(Engine.Json().Deserialize<Entry>("{}").Extras.Count==0);
+   external.Block=false;Engine.Sync(grouped,true);Check(Engine.Plan(grouped).Count==0);
+   Check(App.ServiceExe("\"C:\\Apps\\Demo 2\\worker.exe\" -s")==@"C:\Apps\Demo 2\worker.exe");
+   Check(App.ServiceExe(@"C:\Tools\service.exe -k")==@"C:\Tools\service.exe");
+   Check(App.ServiceExe(@"\\server\share\worker.exe")==null);
+   var xml=App.SandboxConfig(@"C:\Test & Foo\demo & app.exe");
+   var parsed=System.Xml.Linq.XElement.Parse(xml.ToString());
+   Check(System.Xml.Linq.XNode.DeepEquals(parsed,xml));
+   foreach(string key in new[]{"Networking","ClipboardRedirection","PrinterRedirection","AudioInput","VideoInput","vGPU"})Check(parsed.Element(key).Value=="Disable");
+   var folder=parsed.Element("MappedFolders").Element("MappedFolder");
+   Check(folder.Element("ReadOnly").Value=="true" && folder.Element("HostFolder").Value==@"C:\Test & Foo");
+   var command=parsed.Element("LogonCommand").Element("Command").Value;
+   var script=System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(command.Substring(command.LastIndexOf(' ')+1)));
+   Check(!script.Contains("__FILENAME__") && script.LastIndexOf("Assert-Offline")<script.IndexOf("[Diagnostics.Process]::Start") && script.Contains("Assert-Offline"));
    Console.WriteLine("آزمون‌ها موفق بودند");
   }finally{
    foreach(var p in new[]{a,b,c,d})File.Delete(p);
@@ -53,6 +78,8 @@ static class Tests {
   }
  }
 }
+
+
 
 
 

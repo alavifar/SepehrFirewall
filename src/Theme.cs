@@ -8,7 +8,7 @@ partial class App{
  int mode;bool dark;
  Brush Paint(string key){return (Brush)w.Resources[key];}
  void ApplyTheme(){
-  dark=mode==0||(mode==2&&Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",0))==0);
+  dark=mode==0||(mode==2&&!object.Equals(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",0),1));
   var keys="CanvasBg Card Ink Muted Soft Hint Link".Split(' ');
   var colors=(dark?"#091420 #101F2E #E8F2FF #ADC3D9 #203549 #15374B #59D8E9":"#F2F5F9 #FFFFFF #172D48 #506880 #E6EDF6 #DFEBF9 #0666AB").Split(' ');
   for(int i=0;i<keys.Length;i++)w.Resources[keys[i]]=new SolidColorBrush((Color)ColorConverter.ConvertFromString(colors[i]));
@@ -16,7 +16,10 @@ partial class App{
   if(rows!=null)ShowRows();
  }
  void ThemeInit(bool demo){
-  if(!demo)mode=(int)Registry.GetValue(@"HKEY_CURRENT_USER\"+Settings,"Theme",0);
+  if(!demo){
+   object saved=Registry.GetValue(@"HKEY_CURRENT_USER\"+Settings,"Theme",0);
+   mode=saved is int?(int)saved:0;
+  }
   if(mode<0||mode>2)mode=0;
   ApplyTheme();
   Btn("Theme").Click+=delegate{
@@ -39,3 +42,4 @@ partial class App{
   panel.Children.Add(buttons);d.Content=panel;d.ShowDialog();return answer;
  }
 }
+

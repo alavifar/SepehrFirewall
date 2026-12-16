@@ -20,7 +20,7 @@ using System.ServiceProcess;
 using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("Sepehr Firewall")]
 [assembly:AssemblyCompany("Tick Lab")]
-[assembly:AssemblyVersion("0.1.0.0")]
+[assembly:AssemblyVersion("0.2.0.0")]
 partial class App{
  Window w; List<Entry> rows; bool busy,geo,fetching; DateTime next;
  DispatcherTimer tick=new DispatcherTimer{Interval=TimeSpan.FromSeconds(30)};
@@ -32,6 +32,7 @@ partial class App{
  bool Ask(string s){return Prompt(s,true,false)==MessageBoxResult.Yes;}
  [STAThread] public static int Main(string[] args){
   try{
+   if(args.Contains("--startup-test")){new Application();var startup=new App();startup.Init(false);startup.ShowRows();return 0;}
    if(args.Contains("--probe"))return Tests.Probe();if(args.Contains("--test")){Tests.Run();return 0;}
    if(args.Contains("--integration")){try{return Tests.Integration();}catch(Exception exc){return exc.HResult;}}if(args.Contains("--check")){Engine.Check();return 0;} var demo=args.Contains("--preview");
    if(!demo&&!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)){
@@ -54,10 +55,15 @@ partial class App{
   using(var img=Assembly.GetExecutingAssembly().GetManifestResourceStream("TickLab.png")){
    logo.BeginInit();logo.CacheOption=BitmapCacheOption.OnLoad;logo.StreamSource=img;logo.EndInit();logo.Freeze();
   }
-  Get<Image>("Brand").Source=logo;w.Icon=logo;
+  Get<Image>("Brand").Source=logo;using(var ico=Assembly.GetExecutingAssembly().GetManifestResourceStream("Sepehr.ico")){
+   var frames=new IconBitmapDecoder(ico,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad).Frames;
+   w.Icon=frames.First(f=>f.PixelWidth==32);
+  }
   Get<System.Windows.Documents.Hyperlink>("Telegram").Click+=delegate{try{Process.Start(new ProcessStartInfo("https://t.me/ShrAlavifar"){UseShellExecute=true});}catch{Say("پیوند تلگرام باز نشد.");}};
   ThemeInit(demo);if(demo)return;
   rows=Engine.Read();
+  Btn("Offline").Click+=delegate{Offline();};
+  Btn("Helpers").Click+=delegate{Helpers();};
   Btn("Apps").Click+=async delegate{
    try{
     Btn("Apps").IsEnabled=false;
@@ -82,7 +88,7 @@ partial class App{
   Btn("Details").Click+=delegate{Details();};
   Table.MouseDoubleClick+=delegate{Details();};
   Btn("Refresh").Click+=delegate{next=DateTime.MinValue;Network();Sync(false);};
-  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش پوشه فقط هنگام اجرای سپهر هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. خدمات مشترک، مرورگر و فایل‌های بیرون از پوشه را جداگانه بررسی کنید. «قوانین فعال» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
+  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش پوشه فقط هنگام اجرای سپهر هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «فایل‌های همراه» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «قوانین فعال» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
   Btn("Geo").Click+=delegate{
    if(geo)geo=false;
    else geo=Ask("برای دریافت آی‌پی عمومی و موقعیت تقریبی، هر پنج دقیقه در این نشست به ipinfo.io درخواست ارسال شود؟ سرویس آی‌پی خروجی شما را می‌بیند. برای توقف دوباره همین دکمه را بزنید.");
@@ -205,8 +211,8 @@ partial class App{
   ShowRows();Text("Net").Text="●  متصل";Text("IpTitle").Text="آی‌پی عمومی";Text("Ip").Text="203.0.113.42";Btn("Geo").Content="تهران، ایران";
   Text("Log").Text="پیش‌نمایش با داده‌های نمونه   •   پایش پوشه‌ها هر ۳۰ ثانیه";
   var v=(FrameworkElement)w.Content;w.Content=null;v.FlowDirection=FlowDirection.RightToLeft;v.FontFamilyValue(w);
-  var size=new Size(1140,675);v.Measure(size);v.Arrange(new Rect(size));v.UpdateLayout();w.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));v.UpdateLayout();
-  var bmp=new RenderTargetBitmap(1140,675,96,96,PixelFormats.Pbgra32);var dv=new DrawingVisual();
+  var size=new Size(1140,720);v.Measure(size);v.Arrange(new Rect(size));v.UpdateLayout();w.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));v.UpdateLayout();
+  var bmp=new RenderTargetBitmap(1140,720,96,96,PixelFormats.Pbgra32);var dv=new DrawingVisual();
   using(var c=dv.RenderOpen()){c.DrawRectangle(w.Background,null,new Rect(size));c.DrawRectangle(new VisualBrush(v),null,new Rect(size));}
   bmp.Render(dv);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
   using(var f=File.Create("preview.png"))encoder.Save(f);
@@ -222,6 +228,8 @@ static class PreviewStyle{
   e.SetValue(System.Windows.Documents.TextElement.ForegroundProperty,w.Foreground);
  }
 }
+
+
 
 
 
