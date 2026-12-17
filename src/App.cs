@@ -33,6 +33,7 @@ partial class App{
  [STAThread] public static int Main(string[] args){
   try{
    if(args.Contains("--startup-test")){new Application();var startup=new App();startup.Init(false);startup.ShowRows();return 0;}
+   if(args.Contains("--addresses")){var all=Addresses();var best=BestRoute();Console.Error.WriteLine("LAN="+LocalAddress(all,best)+" Route="+all.FirstOrDefault(a=>a.Index==best));return 0;}
    if(args.Contains("--probe"))return Tests.Probe();if(args.Contains("--test")){Tests.Run();return 0;}
    if(args.Contains("--integration")){try{return Tests.Integration();}catch(Exception exc){return exc.HResult;}}if(args.Contains("--check")){Engine.Check();return 0;} var demo=args.Contains("--preview");
    if(!demo&&!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)){
@@ -91,7 +92,7 @@ partial class App{
   Btn("Details").Click+=delegate{Details();};
   Table.MouseDoubleClick+=delegate{Details();};
   Btn("Refresh").Click+=delegate{next=DateTime.MinValue;Network();Sync(false);};
-  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش هنگام اجرای سپهر با اعلان تغییر پوشه و بازبینی هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای محدودیت پیش از شروع، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. این محدودیت روی اجرای جداگانه از بیرون سپهر اعمال نمی‌شود.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
+  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش هنگام اجرای سپهر با اعلان تغییر پوشه و بازبینی هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای منع فرزند از همهٔ میان‌برها، حفاظت خودکار را در حالت پیشرفته ذخیره کنید و پیش از اجرای مجدد تطبیق را بزنید. برای محفظهٔ جداگانه، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. این محدودیت روی اجرای جداگانه از بیرون سپهر اعمال نمی‌شود.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
   Btn("Geo").Click+=delegate{
    if(geo)geo=false;
    else geo=Ask("برای دریافت آی‌پی عمومی و موقعیت تقریبی، هر پنج دقیقه در این نشست به ipinfo.io درخواست ارسال شود؟ سرویس آی‌پی خروجی شما را می‌بیند. برای توقف دوباره همین دکمه را بزنید.");
@@ -140,6 +141,7 @@ partial class App{
   var plan=Engine.Plan(rows);
   string info=e.Name+"  •  "+e.Mode+"  •  "+e.Status+"\r\n"+e.Target+"\r\n"+e.Warning+"\r\n";
   if(e.RestrictedPid!=0)info+="آخرین اجرای سخت‌گیرانه در این نشست • شناسهٔ فرایند "+e.RestrictedPid+" (ممکن است بسته شده باشد)\r\n";
+  if(e.AutoStrict)info+="حفاظت خودکار • منع فرزند مستقیم در اجرای بعدی مسیرهای ثبت‌شدهٔ مسدود\r\n";
   foreach(var file in e.Pending)info+="فرزند بدون قانون سپهر    "+file+"\r\n";
   foreach(var f in e.Folders)info+="پوشهٔ همراه    "+f+"\r\n";
   foreach(var id in e.Services)info+="سرویس    "+id+"\r\n";
@@ -151,12 +153,13 @@ partial class App{
   var set=all?rows.ToList():Table.SelectedItems.Cast<Entry>().ToList();
   if(set.Count==0){Say("ردیفی انتخاب نشده است.");return;}
   int count=set.SelectMany(e=>e.Known).Distinct(Engine.CI).Count();
-  if(!Ask((delete?"حذف ردیف‌ها و رفع محدودیت اختصاصی آن‌ها":block?"قطع ورودی و خروجی اینترنت و شبکهٔ محلی":"رفع قوانین اختصاصی سپهر")+"\n"+set.Count+" ردیف و "+count+" فایل شناسایی‌شده\n"+string.Join("\n",set.Take(6).Select(e=>e.Target))+(set.Count>6?"\n…":"")+"\n"+(block?"ابتدا برنامه‌های هدف را ببندید. فایل‌های جدید پوشه هم مشمول می‌شوند.":"قوانین مشترک و سایر سیاست‌های ویندوز باقی می‌مانند. رفع قطع، دسترسی به اینترنت را تضمین نمی‌کند.")+"\nادامه می‌دهید؟"))return;
+  string warning=block&&set.Any(r=>r.AutoStrict)?"اجرای بعدی مسیرهای خودکار، از جمله میان‌بر و آغاز ویندوز، اجازهٔ ایجاد فرزند مستقیم نخواهد داشت. برنامه‌های چندفرایندی ممکن است کار نکنند. ابتدا همهٔ نمونه‌ها را ببندید.\n":"";
+  if(!Ask(warning+(delete?"حذف ردیف‌ها و رفع محدودیت اختصاصی آن‌ها":block?"قطع ورودی و خروجی اینترنت و شبکهٔ محلی":"رفع قوانین اختصاصی سپهر")+"\n"+set.Count+" ردیف و "+count+" فایل شناسایی‌شده\n"+string.Join("\n",set.Take(6).Select(e=>e.Target))+(set.Count>6?"\n…":"")+"\n"+(block?"ابتدا برنامه‌های هدف را ببندید. فایل‌های جدید پوشه هم مشمول می‌شوند.":"قوانین مشترک و سایر سیاست‌های ویندوز باقی می‌مانند. رفع قطع، دسترسی به اینترنت را تضمین نمی‌کند.")+"\nادامه می‌دهید؟"))return;
   foreach(var e in set)if(delete)rows.Remove(e);else e.Block=block;
   Sync(true);
  }
  void ShowRows(){
-  foreach(var item in rows)item.Tone=item.Status=="ثبت محلی"?(dark?"#4BE0C3":"#04796A"):item.Status=="بدون قانون سپهر"?(dark?"#B5CADF":"#475C77"):(dark?"#FFC37B":"#BA5217");
+  foreach(var item in rows)item.Tone=(item.Status=="ثبت محلی"||item.Status=="قطع و منع فرزند")?(dark?"#4BE0C3":"#04796A"):item.Status=="بدون قانون سپهر"?(dark?"#B5CADF":"#475C77"):(dark?"#FFC37B":"#BA5217");
   var chosen=Table.SelectedItems.Cast<Entry>().ToList();Table.ItemsSource=rows;Table.Items.Refresh();foreach(var e in chosen)if(rows.Contains(e)&&!Table.SelectedItems.Contains(e))Table.SelectedItems.Add(e);
   Get<StackPanel>("Empty").Visibility=rows.Count==0?Visibility.Visible:Visibility.Collapsed;
   Text("Summary").Text=rows.Count+" ردیف     •     "+rows.Count(x=>x.Block)+" درخواست قطع     •     "+rows.SelectMany(e=>e.Known).Distinct(Engine.CI).Count()+" فایل یکتا";
@@ -187,29 +190,30 @@ partial class App{
   }
  }
  async void Network(){
+  ReadAddresses();
   bool online=false;
   try{dynamic n=Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B")));online=n.IsConnectedToInternet;Text("Net").Text=online?"●  متصل":"○  بدون اینترنت";}
   catch{Text("Net").Text="نامشخص";}
   Text("Net").Foreground=online?Brushes.Aquamarine:Brushes.Orange;
   if(!geo||!online){
-   next=DateTime.MinValue;Btn("Geo").Content=geo?"توقف دریافت موقعیت":"نمایش موقعیت و آی‌پی عمومی";
-   Text("IpTitle").Text="آی‌پی محلی";Text("Ip").Text="—";
-   try{Text("Ip").Text=NetworkInterface.GetAllNetworkInterfaces().Where(i=>i.OperationalStatus==OperationalStatus.Up&&i.GetIPProperties().GatewayAddresses.Count>0).SelectMany(i=>i.GetIPProperties().UnicastAddresses).Where(a=>a.Address.AddressFamily==AddressFamily.InterNetwork).Select(a=>a.Address.ToString()).FirstOrDefault()??"—";}catch{}
+   next=DateTime.MinValue;Btn("Geo").Content=geo?"توقف دریافت موقعیت":"نمایش موقعیت";
+   Text("PublicIp").Text=geo?"نامشخص":"غیرفعال";
+   Btn("Geo").ToolTip=null;
    return;
   }
   if(fetching||DateTime.UtcNow<next)return;
   fetching=true;next=DateTime.UtcNow.AddMinutes(5);
-  Text("IpTitle").Text="آی‌پی عمومی";Text("Ip").Text="…";Btn("Geo").Content="در حال دریافت…";
+  Text("PublicIp").Text="…";Btn("Geo").Content="در حال دریافت…";
   try{
    var req=WebRequest.CreateHttp("https://ipinfo.io/json"); req.AllowAutoRedirect=false;
    var job=Task.Run(()=>{using(var resp=req.GetResponse())using(var reader=new StreamReader(resp.GetResponseStream()))return Engine.Json().Deserialize<Dictionary<string,string>>(reader.ReadToEnd());});
    if(await Task.WhenAny(job,Task.Delay(8000))!=job){req.Abort();throw new System.TimeoutException();}
    var info=await job;
    if(!geo||next==DateTime.MinValue)return;
-   Text("Ip").Text=IPAddress.Parse(info["ip"]).ToString();
+   Text("PublicIp").Text=IPAddress.Parse(info["ip"]).ToString();
    Btn("Geo").Content=info["city"]+" · "+info["country"];
    Btn("Geo").ToolTip="برای توقف دریافت کلیک کنید";
-  }catch{if(geo){Text("Ip").Text="—";Btn("Geo").Content="نامشخص • توقف";}}
+  }catch{if(geo){Text("PublicIp").Text="—";Btn("Geo").Content="نامشخص • توقف";}}
   finally{fetching=false;}
  }
  void Render(){
@@ -218,9 +222,9 @@ partial class App{
    int i=rows.Count;
    var e=new Entry{Name=name,Tree=i!=2,Target=@"C:\Apps\"+name+(i==2?@"\Update.exe":""),Block=i%2==0};
    if(i==0)e.Services.Add("نمونه");if(i==2)e.Folders.Add("نمونه");e.Known=Enumerable.Range(0,new[]{12,5,1,8}[i]).Select(j=>name+j).ToList();
-   e.Status=e.Block?"ثبت محلی":"بدون قانون سپهر";e.Tone=e.Block?"#04796A":"#475C77";rows.Add(e);
+   e.AutoStrict=i==0;e.Status=e.AutoStrict?"قطع و منع فرزند":e.Block?"ثبت محلی":"بدون قانون سپهر";e.Tone=e.Block?"#04796A":"#475C77";rows.Add(e);
   }
-  ShowRows();Text("Net").Text="●  متصل";Text("IpTitle").Text="آی‌پی عمومی";Text("Ip").Text="203.0.113.42";Btn("Geo").Content="تهران، ایران";
+  ShowRows();Text("Net").Text="●  متصل";Text("IpTitle").Text="محلی • وای‌فای";Text("Ip").Text="192.168.1.24";Text("RouteTitle").Text="مجازی • تونل";Text("Route").Text="10.0.0.8";Text("PublicIp").Text="203.0.113.42";Btn("Geo").Content="تهران، ایران";
   Text("Log").Text="پیش‌نمایش با داده‌های نمونه   •   پایش تغییرات پوشه و بازبینی دوره‌ای";
   var v=(FrameworkElement)w.Content;w.Content=null;v.FlowDirection=FlowDirection.RightToLeft;v.FontFamilyValue(w);
   var size=new Size(1140,720);v.Measure(size);v.Arrange(new Rect(size));v.UpdateLayout();w.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));v.UpdateLayout();

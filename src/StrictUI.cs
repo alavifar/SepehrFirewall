@@ -39,7 +39,7 @@ partial class App{
    Text("Log").Text="در حال بررسی مسیرها، قوانین مؤثر و محدودیت‌های پیش از اجرای برنامه…";
    int pid=await Task.Run(()=>{
     string err=Engine.Sync(rows,false);
-    if(err!=null&&row.Status!="ثبت محلی")throw new Exception(err);
+    if(err!=null&&row.Status!="ثبت محلی"&&row.Status!="قطع و منع فرزند")throw new Exception(err);
     var policy=EffectivePolicy.Load(Engine.RulePrefix);
     RequireReady(row,path,policy,Engine.Plan(rows));
     var known=new HashSet<string>(row.Known,Engine.CI);

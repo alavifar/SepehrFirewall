@@ -92,6 +92,8 @@ partial class App {
    var plan=Engine.Plan(rows);
    var policy=await Task.Run(()=>EffectivePolicy.Load(Engine.RulePrefix));
    var errors=policy.Compare(plan);
+   var autoError=await Task.Run(()=>Automatic.Apply(rows,true));
+   if(autoError!=null)errors.Add(autoError);
    foreach(var row in rows.Where(r=>r.Block&&r.Warning!=null))errors.Add(row.Name+" • "+row.Warning);
    foreach(var row in rows.Where(r=>r.Block&&r.Pending.Count!=0))errors.Add(row.Name+" • فرزند بدون قانون سپهر مشاهده شده است.");
    passed=errors.Count==0;

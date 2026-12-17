@@ -49,6 +49,12 @@ static class Tests {
    var fake=new Dictionary<uint,Tuple<uint,string,string>>{
     {1,Tuple.Create(0u,a,"10")},{2,Tuple.Create(1u,b,"12")},{3,Tuple.Create(2u,c,"14")},{4,Tuple.Create(1u,d,"01")}};
    Check(new HashSet<string>(App.ChildPaths(fake,new[]{a})).SetEquals(new[]{b,c}));
+   var wifi=new AdapterAddress{Index=6,Physical=true,Gateway=true};
+   var tunnel=new AdapterAddress{Index=42,Physical=false,Gateway=true};
+   Check(App.LocalAddress(new[]{tunnel,wifi},42)==wifi&&App.LocalAddress(new[]{tunnel},42)==null);
+   var sampleRow=new Entry{AutoStrict=true,Block=true};sampleRow.Known.Add(a);
+   Check(Automatic.Targets(new[]{sampleRow,sampleRow}).Count==1);
+   sampleRow.Block=false;Check(Automatic.Targets(new[]{sampleRow}).Count==0);
    var attached=new Entry{Target=a,Block=true};attached.Folders.Add(Path.GetDirectoryName(b));
    Engine.Scan(attached);
    Check(attached.Mode=="پیشرفته"&&attached.Known.Contains(b)&&attached.Count==2);

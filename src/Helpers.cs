@@ -72,7 +72,7 @@ partial class App {
      if(protectedFiles.Contains(path))continue;
      try{Engine.Guard(path,false);row.Pending.Add(path);}catch{}
     }
-    if(row.Pending.Count>0&&row.Warning==null&&row.Status=="ثبت محلی")row.Status="همراه ناشناخته";
+    if(row.Pending.Count>0&&row.Warning==null&&(row.Status=="ثبت محلی"||row.Status=="قطع و منع فرزند"))row.Status="همراه ناشناخته";
    }
    int count=items.Sum(e=>e.Pending.Count);
    return count==0?null:count+" مسیر فرزند بدون قانون سپهر دیده شد. ردیف‌های هشدار را در حالت پیشرفته بررسی کنید.";
@@ -124,6 +124,7 @@ partial class App {
    var d=new Window{Title=Release.Caption+"  |  حالت پیشرفته • "+row.Name,Owner=w,Icon=w.Icon,Width=940,Height=630,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=w.FontFamily,FontSize=16,FlowDirection=FlowDirection.RightToLeft,Background=Paint("CanvasBg"),Foreground=Paint("Ink")};
    var panel=new DockPanel{Margin=new Thickness(20)};
    var note=new TextBlock{Text="با کادر زیر نام یا مسیر را جست‌وجو کنید و فقط موارد مرتبط را علامت بزنید. انتخاب سرویس، مسیر کنونی و تغییرات بعدی فایل آن را پوشش می‌دهد. همهٔ استفاده‌کنندگان فایل مشترک محدود می‌شوند. برای جداکردن پیوست، ابتدا رفع قطع کنید. "+string.Join(" ",warnings),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)};
+   var auto=new CheckBox{Content="حفاظت خودکار هنگام قطع • منع ساخت فرزند مستقیم برای مسیرهای اجرایی از میان‌بر، آغاز ویندوز و اجرای مستقیم",IsChecked=!row.AutoReviewed||row.AutoStrict,Margin=new Thickness(0,0,0,10),Foreground=Paint("Link")};
    var search=new TextBox{Background=Paint("Card"),Foreground=Paint("Ink"),Padding=new Thickness(9),Margin=new Thickness(0,0,0,10),ToolTip="جست‌وجو در نام سرویس یا مسیر"};
    var list=new StackPanel{Background=Paint("Card")};
    var scroll=new ScrollViewer{Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};
@@ -187,24 +188,25 @@ partial class App {
     }catch(Exception ex){MessageBox.Show(d,ex.Message,Release.Caption);}
     refresh();scroll.ScrollToEnd();
    };
-   var ok=new Button{Content="ذخیرهٔ پیوست‌ها",Style=(Style)w.Resources[typeof(Button)],Background=Paint("Soft"),Foreground=Paint("Ink")};
+   var ok=new Button{Content="ذخیرهٔ تنظیمات",Style=(Style)w.Resources[typeof(Button)],Background=Paint("Soft"),Foreground=Paint("Ink")};
    ok.Click+=delegate{d.DialogResult=true;};
    bool launch=false;
    var strict=new Button{Content="اجرای سخت‌گیرانه",Style=(Style)w.Resources[typeof(Button)],Background=Paint("Soft"),Foreground=Paint("Ink"),IsEnabled=row.Block,ToolTip="پس از ذخیرهٔ پیوست‌ها و قطع ردیف استفاده کنید"};
    strict.Click+=delegate{
     var selected=checks.Where(c=>c.IsChecked==true).Select(c=>(string)c.Tag);
-    if(!new HashSet<string>(selected,Engine.CI).SetEquals(options.Keys.Where(k=>current(k)))){
+    if(row.AutoStrict!=(auto.IsChecked==true)||!new HashSet<string>(selected,Engine.CI).SetEquals(options.Keys.Where(k=>current(k)))){
      MessageBox.Show(d,"ابتدا تغییرات پیوست‌ها را ذخیره کنید.",Release.Caption);return;
     }
     launch=true;d.DialogResult=false;
    };
    buttons.Children.Add(strict);
    buttons.Children.Add(folder);buttons.Children.Add(manual);buttons.Children.Add(ok);
-   foreach(var el in new FrameworkElement[]{note,filter,search,buttons}){DockPanel.SetDock(el,el==buttons?Dock.Bottom:Dock.Top);panel.Children.Add(el);}
+   foreach(var el in new FrameworkElement[]{note,auto,filter,search,buttons}){DockPanel.SetDock(el,el==buttons?Dock.Bottom:Dock.Top);panel.Children.Add(el);}
    panel.Children.Add(scroll);d.Content=panel;
    if(d.ShowDialog()!=true){if(launch)System.Threading.SynchronizationContext.Current.Post(delegate{RunStrict();},null);return;}
    var nextFiles=checks.Where(c=>c.IsChecked==true).Select(c=>(string)c.Tag).ToList();
-   if(row.Block&&!Ask("قوانین قطع همین حالا به فایل‌های همراه اعمال می‌شوند. ادامه می‌دهید؟\n"+string.Join("\n",checks.Where(c=>c.IsChecked==true).Select(c=>c.Content.ToString()))))return;
+   if(row.Block&&!Ask((auto.IsChecked==true?"برای تمام مسیرهای اجرایی این ردیف، منع ساخت فرزند در اجراهای بعدی فعال می‌شود. برنامه‌های چندفرایندی ممکن است کار نکنند.":"منع فرزند این ردیف برداشته می‌شود و قوانین شبکه باقی می‌مانند.")+"\nاین تغییر برای همهٔ کاربران ویندوز است. ادامه می‌دهید؟\n"+string.Join("\n",checks.Where(c=>c.IsChecked==true).Select(c=>c.Content.ToString()))))return;
+   row.AutoReviewed=true;row.AutoStrict=auto.IsChecked==true;
    row.Services=nextFiles.Where(k=>k.StartsWith("svc:")).Select(k=>k.Substring(4)).ToList();
    row.Folders=nextFiles.Where(k=>k.StartsWith("dir:")).Select(k=>k.Substring(4)).ToList();
    row.Extras=nextFiles.Where(k=>!k.StartsWith("svc:")&&!k.StartsWith("dir:")).ToList();

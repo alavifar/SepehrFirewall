@@ -18,7 +18,7 @@ internal static class Release {
 "@ | Set-Content -LiteralPath $meta -Encoding UTF8
 try{
 $framework=Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319'
-& "$framework\csc.exe" /nologo /optimize+ /target:winexe /platform:x64 /win32icon:src\Sepehr.ico /resource:src\Sepehr.ico,Sepehr.ico /resource:src\Guest.ps1,Guest.ps1 /resource:src\Active.ps1,Active.ps1 "/out:$baseName.exe" /resource:src\Main.xaml,Main.xaml /resource:src\TickLab.png,TickLab.png "/lib:$framework\WPF" /reference:PresentationCore.dll,PresentationFramework.dll,WindowsBase.dll,System.Xaml.dll,System.Web.Extensions.dll,System.ServiceProcess.dll,System.Windows.Forms.dll,Microsoft.CSharp.dll,System.Xml.Linq.dll,System.Management.dll src\*.cs $meta
+& "$framework\csc.exe" /nologo /optimize+ /target:winexe /platform:x64 /win32icon:src\Sepehr.ico /resource:src\Sepehr.ico,Sepehr.ico /resource:src\Guest.ps1,Guest.ps1 /resource:src\Active.ps1,Active.ps1 /resource:src\ChildPolicy.ps1,ChildPolicy.ps1 "/out:$baseName.exe" /resource:src\Main.xaml,Main.xaml /resource:src\TickLab.png,TickLab.png "/lib:$framework\WPF" /reference:PresentationCore.dll,PresentationFramework.dll,WindowsBase.dll,System.Xaml.dll,System.Web.Extensions.dll,System.ServiceProcess.dll,System.Windows.Forms.dll,Microsoft.CSharp.dll,System.Xml.Linq.dll,System.Management.dll src\*.cs $meta
 if($LASTEXITCODE){throw 'ساخت ناموفق بود'}
  }finally{Remove-Item -LiteralPath $meta}
 foreach($arg in '--test','--startup-test','--preview'){

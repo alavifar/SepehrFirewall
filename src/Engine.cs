@@ -13,9 +13,11 @@ public class Entry {
  public string Target {get;set;}
  public bool Tree {get;set;}
  public bool Block {get;set;}
+ public bool AutoReviewed {get;set;}
+ public bool AutoStrict {get;set;}
  public List<string> Folders=new List<string>();
  public List<string> Services=new List<string>();
- [ScriptIgnore] public string Mode {get{return Folders.Count+Services.Count+Extras.Count==0?"عادی":"پیشرفته";}}
+ [ScriptIgnore] public string Mode {get{return AutoStrict?"خودکار":Folders.Count+Services.Count+Extras.Count==0?"عادی":"پیشرفته";}}
  public List<string> Extras = new List<string>();
  public List<string> Known = new List<string>();
  [ScriptIgnore] public string Status {get;set;}
@@ -203,6 +205,10 @@ static class Engine {
      valid.Add(kv.Key);
     }catch(Exception ex){if(integration)throw; if(issue==null)issue=path+" • "+ex.Message;}
    }
+   if(!integration){
+    var autoError=Automatic.Apply(rows);
+    if(autoError!=null)issue=(issue==null?"":issue+"\n")+autoError;
+   }
    var obsolete=new HashSet<string>(owned.Except(wanted.Keys));
    foreach(var name in obsolete)try{rules.Remove(name);}catch(Exception ex){issue=ex.Message;}
    if(obsolete.Count>0)foreach(dynamic rule in rules)if(obsolete.Contains((string)rule.Name))issue="حذف برخی قوانین تأیید نشد.";
@@ -210,7 +216,7 @@ static class Engine {
   foreach(var e in rows){
    int covered=e.Known.Count(p=>wanted.ContainsKey(Id(p,2)));
    bool bad=issue!=null||e.Warning!=null||preview;
-   e.Status=preview?"پیش‌نمایش":issue!=null?"تأیید نشد":e.Warning!=null?"بررسی ناقص":e.Block?"ثبت محلی":covered>0?"هم‌پوشانی":"بدون قانون سپهر";
+   e.Status=preview?"پیش‌نمایش":issue!=null?"تأیید نشد":e.Warning!=null?"بررسی ناقص":e.Block?(e.AutoStrict?"قطع و منع فرزند":"ثبت محلی"):covered>0?"هم‌پوشانی":"بدون قانون سپهر";
    e.Tone=bad?"#BA5217":e.Block?"#04796A":covered>0?"#BA5217":"#475C77";
   }
   return issue??(rows.Any(e=>e.Warning!=null)?"برخی مسیرها کامل بررسی نشدند. جزئیات ردیف را ببینید.":null);
