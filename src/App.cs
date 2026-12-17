@@ -232,7 +232,7 @@ partial class App{
    L.English=english;
    isPreview=true;
    ApplyLanguage();
-   if(Table.Columns.Count!=6||Table.Columns.Any(c=>string.IsNullOrWhiteSpace(c.Header as string))||
+   if(Get<System.Windows.Shapes.Path>("HeaderShield").FlowDirection!=FlowDirection.LeftToRight||Table.Columns.Count!=6||Table.Columns.Any(c=>string.IsNullOrWhiteSpace(c.Header as string))||
      (string)Table.Columns[0].Header!=(english?"Application":"نام برنامه")||
      (string)Btn("Help").Content!=(english?"Help":"راهنما")||w.FlowDirection!=L.Direction||
      saved!=Engine.Json().Serialize(rows))throw new Exception("Language switch failed");
