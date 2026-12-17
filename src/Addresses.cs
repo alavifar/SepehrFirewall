@@ -65,15 +65,15 @@ partial class App{
    string current=route==null?"":route.ToString();
    if(lastRoute!=current&&lastRoute!=""){next=DateTime.MinValue;Text("PublicIp").Text="—";}
    lastRoute=current;
-   Text("IpTitle").Text=lan==null?"آی‌پی محلی":"محلی • "+lan.Name;
+   Text("IpTitle").Text=lan==null?L.T("آی‌پی محلی"):L.T("محلی • ")+lan.Name;
    Text("Ip").Text=lan==null?"—":lan.Address;
    Text("Route").Text=route==null?"—":route.Address;
-   Text("RouteTitle").Text=route==null?"مسیر خروجی":(route.Physical?"مسیر • ":"مجازی • ")+route.Name;
+   Text("RouteTitle").Text=route==null?L.T("مسیر خروجی"):(route.Physical?L.T("مسیر • "):L.T("مجازی • "))+route.Name;
    Text("Ip").ToolTip=string.Join("\n",all.Where(x=>x.Physical));
-   Text("Route").ToolTip="مسیر انتخابی ویندوز برای 1.1.1.1\n"+string.Join("\n",all);
+   Text("Route").ToolTip=L.T("مسیر انتخابی ویندوز برای 1.1.1.1\n")+string.Join("\n",all);
   }catch{
-   Text("IpTitle").Text="آی‌پی محلی";Text("RouteTitle").Text="مسیر خروجی";
-   Text("Ip").Text=Text("Route").Text="نامشخص";
+   Text("IpTitle").Text=L.T("آی‌پی محلی");Text("RouteTitle").Text=L.T("مسیر خروجی");
+   Text("Ip").Text=Text("Route").Text=L.T("نامشخص");
   }finally{readingAddresses=false;}
  }
 }

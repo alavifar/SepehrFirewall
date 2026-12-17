@@ -10,7 +10,7 @@ using Microsoft.Win32;
 partial class App {
  static string GuestScript(string file){
   using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("Guest.ps1")))
-   return reader.ReadToEnd().Replace("__CAPTION__",Release.Caption).Replace("__FILENAME__",Convert.ToBase64String(Encoding.Unicode.GetBytes(file)));
+   return L.Guest(reader.ReadToEnd()).Replace("__CAPTION__",Release.Caption).Replace("__FILENAME__",Convert.ToBase64String(Encoding.Unicode.GetBytes(file)));
  }
  internal static XElement SandboxConfig(string path){
   string script=GuestScript(Path.GetFileName(path));
@@ -26,12 +26,12 @@ partial class App {
   try{
    string client=Path.Combine(Environment.SystemDirectory,"WindowsSandbox.exe");
    if(!File.Exists(client)){
-    if(Ask("محیط ایزولهٔ ویندوز در دسترس نیست. اگر آن را تازه فعال کرده‌اید ابتدا در فرصت مناسب رایانه را راه‌اندازی مجدد کنید. هیچ فایلی روی میزبان اجرا نمی‌شود.\nپنجرهٔ قابلیت‌های اختیاری ویندوز باز شود؟"))
+    if(Ask(L.T("محیط ایزولهٔ ویندوز در دسترس نیست. اگر آن را تازه فعال کرده‌اید ابتدا در فرصت مناسب رایانه را راه‌اندازی مجدد کنید. هیچ فایلی روی میزبان اجرا نمی‌شود.\nپنجرهٔ قابلیت‌های اختیاری ویندوز باز شود؟")))
      Process.Start(Path.Combine(Environment.SystemDirectory,"OptionalFeatures.exe"));
     return;
    }
    var selected=Table.SelectedItem as Entry;
-   var picker=new OpenFileDialog{Title=Release.Caption+" • انتخاب فایل اجرایی یا نصب‌کننده از پوشهٔ اختصاصی",Filter="برنامهٔ ویندوز|*.exe",CheckFileExists=true};
+   var picker=new OpenFileDialog{Title=Release.Caption+L.T(" • انتخاب فایل اجرایی یا نصب‌کننده از پوشهٔ اختصاصی"),Filter=L.T("برنامهٔ ویندوز|*.exe"),CheckFileExists=true};
    if(selected!=null){
     picker.InitialDirectory=selected.Tree?selected.Target:Path.GetDirectoryName(selected.Target);
     if(!selected.Tree)picker.FileName=selected.Target;
@@ -40,15 +40,15 @@ partial class App {
    var path=picker.FileName;
    var root=Path.GetDirectoryName(path);
    Engine.Guard(path,false);Engine.Guard(root,true);
-   if(!Ask("فقط نسخهٔ موقت در محیط جدا اجرا می‌شود. اتصال شبکه و تبادل کلیپ‌بورد غیرفعال است. نسخه و سرویس‌های از قبل نصب‌شدهٔ میزبان تغییری نمی‌کنند.\n\nتمام این پوشه و زیرپوشه‌ها برای مهمان خواندنی و در آن کپی می‌شوند. پوشه باید اختصاصی و بدون دادهٔ خصوصی باشد.\n"+root+"\n\nفایل انتخابی\n"+Path.GetFileName(path)+"\n\nبا بستن محیط، تغییرات پاک می‌شوند. برای برنامه‌های وابسته به نصب، نصب‌کننده را انتخاب کنید. ادامه می‌دهید؟"))return;
+   if(!Ask(L.T("فقط نسخهٔ موقت در محیط جدا اجرا می‌شود. اتصال شبکه و تبادل کلیپ‌بورد غیرفعال است. نسخه و سرویس‌های از قبل نصب‌شدهٔ میزبان تغییری نمی‌کنند.\n\nتمام این پوشه و زیرپوشه‌ها برای مهمان خواندنی و در آن کپی می‌شوند. پوشه باید اختصاصی و بدون دادهٔ خصوصی باشد.\n")+root+L.T("\n\nفایل انتخابی\n")+Path.GetFileName(path)+L.T("\n\nبا بستن محیط، تغییرات پاک می‌شوند. برای برنامه‌های وابسته به نصب، نصب‌کننده را انتخاب کنید. ادامه می‌دهید؟")))return;
    var config=SandboxConfig(path);
    var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TickLab","Sepehr","Sessions");
    Directory.CreateDirectory(dir);
    var file=Path.Combine(dir,Guid.NewGuid().ToString("N")+".wsb");
    using(var stream=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None))config.Save(stream);
-   if(!XNode.DeepEquals(XElement.Load(file),config))throw new Exception("اعتبارسنجی تنظیمات اجرا ناموفق بود.");
+   if(!XNode.DeepEquals(XElement.Load(file),config))throw new Exception(L.T("اعتبارسنجی تنظیمات اجرا ناموفق بود."));
    Process.Start(new ProcessStartInfo(client,"\""+file+"\""){UseShellExecute=false});
-   Text("Log").Text="درخواست اجرای جدا به ویندوز ارسال شد. فقط در پنجرهٔ محیط ایزوله ادامه دهید.";
-  }catch(Exception ex){Say("محیط جدا راه‌اندازی نشد. برنامه روی میزبان اجرا نشد.\n"+ex.Message);}
+   Text("Log").Text=L.T("درخواست اجرای جدا به ویندوز ارسال شد. فقط در پنجرهٔ محیط ایزوله ادامه دهید.");
+  }catch(Exception ex){Say(L.T("محیط جدا راه‌اندازی نشد. برنامه روی میزبان اجرا نشد.\n")+ex.Message);}
  }
 }

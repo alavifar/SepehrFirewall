@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 static class Tests {
- static void Check(bool ok){if(!ok)throw new Exception("آزمون ناموفق");}
+ static void Check(bool ok){if(!ok)throw new Exception(L.T("آزمون ناموفق"));}
  public static int Probe(){
   using(var tcp=new System.Net.Sockets.TcpClient()){
    try{var task=tcp.ConnectAsync("github.com",443);return task.Wait(4000)&&tcp.Connected?0:2;}
@@ -37,6 +37,8 @@ static class Tests {
   return result;
  }
  public static void Run(){
+  Check(new Entry{Name="Sample  •  در حال اجرا"}.DisplayName==(L.English?"Sample  •  Running":"Sample  •  در حال اجرا"));
+  Check(L.Message(L.English?"12:00   •   ثبت محلی":"12:00   •   Local rules")=="12:00   •   "+L.T("ثبت محلی"));
   var root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(Path.Combine(root,"Help"));
   var a=Path.Combine(root,"main.exe");var b=Path.Combine(root,@"Help\updater.EXE");
@@ -66,7 +68,7 @@ static class Tests {
    sampleRow.Block=false;Check(Automatic.Targets(new[]{sampleRow}).Count==0);
    var attached=new Entry{Target=a,Block=true};attached.Folders.Add(Path.GetDirectoryName(b));
    Engine.Scan(attached);
-   Check(attached.Mode=="پیشرفته"&&attached.Known.Contains(b)&&attached.Count==2);
+   Check(attached.Mode==L.T("پیشرفته")&&attached.Known.Contains(b)&&attached.Count==2);
    Check(App.Roots(new[]{one,attached,attached}).Count()==2);
    var wanted=Engine.Plan(rows);
    var effective=new EffectivePolicy{Profiles=true,Rules=wanted.Select(pair=>new EffectiveRule{OK=true,Id=pair.Key,Path=pair.Value.Item1,Direction=pair.Value.Item2==1?"Inbound":"Outbound"}).ToArray()};
@@ -123,8 +125,9 @@ static class Tests {
    Check(folder.Element("ReadOnly").Value=="true" && folder.Element("HostFolder").Value==@"C:\Test & Foo");
    var command=parsed.Element("LogonCommand").Element("Command").Value;
    var script=System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(command.Substring(command.LastIndexOf(' ')+1)));
+   Check(!L.English||!System.Text.RegularExpressions.Regex.IsMatch(script,@"[\u0600-\u06ff]"));
    Check(!script.Contains("__FILENAME__") && script.LastIndexOf("Assert-Offline")<script.IndexOf("[Diagnostics.Process]::Start") && script.Contains("Assert-Offline"));
-   Console.WriteLine("آزمون‌ها موفق بودند");
+   Console.WriteLine(L.T("آزمون‌ها موفق بودند"));
   }finally{
    foreach(var p in new[]{a,b,c,d})File.Delete(p);
    Directory.Delete(Path.Combine(root,"Help"));Directory.Delete(root);

@@ -33,12 +33,12 @@ internal static class Automatic{
   using(var root=Registry.LocalMachine.OpenSubKey(Name(path))){
    exists=root!=null;
    if(!exists)return null;
-   if(root.ValueCount!=1||!object.Equals(root.GetValue("UseFilter"),1))throw new Exception("تنظیم قبلی ویندوز برای این نام وجود دارد.");
+   if(root.ValueCount!=1||!object.Equals(root.GetValue("UseFilter"),1))throw new Exception(L.T("تنظیم قبلی ویندوز برای این نام وجود دارد."));
    Receipt found=null;
    foreach(var child in root.GetSubKeyNames())using(var k=root.OpenSubKey(child)){
-    if(k==null)throw new Exception("تنظیم هم‌زمان تغییر کرد.");
+    if(k==null)throw new Exception(L.T("تنظیم هم‌زمان تغییر کرد."));
     if(!Engine.CI.Equals(k.GetValue("FilterFullPath") as string,path))continue;
-    if(found!=null)throw new Exception("چند تنظیم برای مسیر وجود دارد.");
+    if(found!=null)throw new Exception(L.T("چند تنظیم برای مسیر وجود دارد."));
     found=new Receipt{Path=path,Child=child,Hash=Stamp(k)};
    }
    return found;
@@ -48,11 +48,11 @@ internal static class Automatic{
   bool exists;
   var current=Inspect(saved.Path,out exists);
   if(current==null)return;
-  if(saved.Hash==null||current.Hash!=saved.Hash||current.Child!=saved.Child)throw new Exception("سیاست ویندوز تغییر کرده و برای حفظ تنظیمات شما حذف نشد.");
+  if(saved.Hash==null||current.Hash!=saved.Hash||current.Child!=saved.Child)throw new Exception(L.T("سیاست ویندوز تغییر کرده و برای حفظ تنظیمات شما حذف نشد."));
   bool empty=false;
   using(var k=Registry.LocalMachine.OpenSubKey(Name(saved.Path),true)){
    using(var leaf=k.OpenSubKey(current.Child)){
-    if(leaf==null||Stamp(leaf)!=saved.Hash)throw new Exception("سیاست در حال تغییر است.");
+    if(leaf==null||Stamp(leaf)!=saved.Hash)throw new Exception(L.T("سیاست در حال تغییر است."));
    }
    k.DeleteSubKey(current.Child);
    empty=saved.NewRoot&&k.SubKeyCount==0&&k.ValueCount==1&&object.Equals(k.GetValue("UseFilter"),1);
@@ -64,7 +64,7 @@ internal static class Automatic{
    }
    parent.DeleteSubKey(name);
   }
-  if(Inspect(saved.Path,out exists)!=null)throw new Exception("رفع منع فرزند تأیید نشد.");
+  if(Inspect(saved.Path,out exists)!=null)throw new Exception(L.T("رفع منع فرزند تأیید نشد."));
  }
  static Process Worker(){
   string script;
@@ -84,12 +84,12 @@ internal static class Automatic{
    var owned=new Dictionary<string,Receipt>(Engine.CI);
    if(store!=null)foreach(var name in store.GetValueNames()){
     var entry=Engine.Json().Deserialize<Receipt>((string)store.GetValue(name));
-    if(Id(entry.Path)!=name)throw new Exception("ثبت مالکیت سیاست معتبر نیست.");
+    if(Id(entry.Path)!=name)throw new Exception(L.T("ثبت مالکیت سیاست معتبر نیست."));
     owned.Add(entry.Path,entry);
    }
    var errors=new List<string>();
    foreach(var path in owned.Keys.Except(desired,Engine.CI))try{
-    if(verify)throw new Exception("سیاست قبلی هنوز ثبت است.");
+    if(verify)throw new Exception(L.T("سیاست قبلی هنوز ثبت است."));
     RemoveOwned(owned[path]);store.DeleteValue(Id(path));
    }catch(Exception ex){errors.Add(path+" • "+ex.Message);}
    Process worker=null;
@@ -99,19 +99,19 @@ internal static class Automatic{
      Receipt receipt;owned.TryGetValue(path,out receipt);
      if(current!=null){
       if(receipt==null||receipt.Hash==null||current.Hash!=receipt.Hash||current.Child!=receipt.Child)
-       throw new Exception("سیاست قبلی یا تغییر یافته است. بازنویسی نشد.");
+       throw new Exception(L.T("سیاست قبلی یا تغییر یافته است. بازنویسی نشد."));
       continue;
      }
-     if(verify)throw new Exception("منع ایجاد فرزند تأیید نشد.");
+     if(verify)throw new Exception(L.T("منع ایجاد فرزند تأیید نشد."));
      Engine.Guard(path,false);
      if(worker==null)worker=Worker();
      worker.StandardInput.WriteLine(Convert.ToBase64String(Encoding.Unicode.GetBytes(path)));
      worker.StandardInput.Flush();
      var read=worker.StandardOutput.ReadLineAsync();
-     if(!read.Wait(30000))throw new Exception("پاسخ ویندوز دیر رسید.");
-     if(read.Result!="confirmed")throw new Exception("ثبت سیاست ویندوز تأیید نشد.");
+     if(!read.Wait(30000))throw new Exception(L.T("پاسخ ویندوز دیر رسید."));
+     if(read.Result!="confirmed")throw new Exception(L.T("ثبت سیاست ویندوز تأیید نشد."));
      bool created;var saved=Inspect(path,out created);
-     if(saved==null||saved.Hash==null)throw new Exception("تنظیم جدید قابل شناسایی نیست.");
+     if(saved==null||saved.Hash==null)throw new Exception(L.T("تنظیم جدید قابل شناسایی نیست."));
      saved.NewRoot=!exists;
      store.SetValue(Id(path),Engine.Json().Serialize(saved));store.Flush();
     }catch(Exception ex){errors.Add(path+" • "+ex.Message);}
@@ -119,7 +119,7 @@ internal static class Automatic{
     if(worker!=null){try{worker.StandardInput.Close();if(!worker.WaitForExit(5000))worker.Kill();}finally{worker.Dispose();}}
    }
    foreach(var r in rows.Where(x=>x.Block&&x.AutoStrict))
-    if(!r.Known.Any(p=>p.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))||r.Known.Any(p=>!p.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)))errors.Add(r.Name+" • حفاظت خودکار فقط برای فایل اجرایی با پسوند exe پشتیبانی می‌شود.");
+    if(!r.Known.Any(p=>p.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))||r.Known.Any(p=>!p.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)))errors.Add(r.DisplayName+L.T(" • حفاظت خودکار فقط برای فایل اجرایی با پسوند exe پشتیبانی می‌شود."));
    return errors.Count==0?null:string.Join("\n",errors);
   }
  }

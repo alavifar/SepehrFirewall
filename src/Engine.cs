@@ -10,6 +10,14 @@ using System.Diagnostics;
 
 public class Entry {
  public string Name {get;set;}
+ [ScriptIgnore] public string DisplayName {
+  get{
+   foreach(var suffix in new[]{"  •  در حال اجرا","  •  Running"})
+    if(Name!=null&&Name.EndsWith(suffix,StringComparison.Ordinal))
+     return Name.Substring(0,Name.Length-suffix.Length)+L.T("  •  در حال اجرا");
+   return Name;
+  }
+ }
  public string Target {get;set;}
  public bool Tree {get;set;}
  public bool Block {get;set;}
@@ -17,18 +25,18 @@ public class Entry {
  public bool AutoStrict {get;set;}
  public List<string> Folders=new List<string>();
  public List<string> Services=new List<string>();
- [ScriptIgnore] public string Mode {get{return AutoStrict?"خودکار":Folders.Count+Services.Count+Extras.Count==0?"عادی":"پیشرفته";}}
+ [ScriptIgnore] public string Mode {get{return AutoStrict?L.T("خودکار"):Folders.Count+Services.Count+Extras.Count==0?L.T("عادی"):L.T("پیشرفته");}}
  public List<string> Extras = new List<string>();
  public List<string> Known = new List<string>();
  [ScriptIgnore] public string Status {get;set;}
  [ScriptIgnore] public string Tone {get;set;}
- [ScriptIgnore] public string Kind {get{return Tree?"پوشه و زیرپوشه‌ها":"فایل";}}
+ [ScriptIgnore] public string Kind {get{return Tree?L.T("پوشه و زیرپوشه‌ها"):L.T("فایل");}}
  [ScriptIgnore] public int Count {get{return Known.Count;}}
  [ScriptIgnore] public string Warning;
  [ScriptIgnore] public int RestrictedPid;
  public List<string> Unresolved=new List<string>();
  [ScriptIgnore] public HashSet<string> Pending=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
- public override string ToString(){return Name+"    —    "+Target;}
+ public override string ToString(){return DisplayName+"    —    "+Target;}
 }
 static class Engine {
  public const string Key=@"SOFTWARE\SepehrPersonalFirewall";
@@ -49,23 +57,23 @@ static class Engine {
  static bool Under(string s,string p){return CI.Equals(s,p)||s.StartsWith(p+"\\",StringComparison.OrdinalIgnoreCase);}
  public static void Guard(string path,bool tree){
   var s=Norm(path);
-  if(s.Length<4||s[1]!=':'||s.Substring(2).Contains(":")||new DriveInfo(s.Substring(0,3)).DriveType!=DriveType.Fixed)throw new Exception("مسیر باید روی دیسک محلی و خارج از ریشه باشد.");
-  if(Under(s,Environment.GetFolderPath(Environment.SpecialFolder.Windows))||Under(Self,s))throw new Exception("مسیر ویندوز یا خود سپهر قابل انتخاب نیست.");
-  if(!tree && !Executable(s))throw new Exception("فقط فایل اجرایی پشتیبانی می‌شود.");
+  if(s.Length<4||s[1]!=':'||s.Substring(2).Contains(":")||new DriveInfo(s.Substring(0,3)).DriveType!=DriveType.Fixed)throw new Exception(L.T("مسیر باید روی دیسک محلی و خارج از ریشه باشد."));
+  if(Under(s,Environment.GetFolderPath(Environment.SpecialFolder.Windows))||Under(Self,s))throw new Exception(L.T("مسیر ویندوز یا خود سپهر قابل انتخاب نیست."));
+  if(!tree && !Executable(s))throw new Exception(L.T("فقط فایل اجرایی پشتیبانی می‌شود."));
   if(tree){
    foreach(var id in new[]{Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86,Environment.SpecialFolder.UserProfile,Environment.SpecialFolder.LocalApplicationData,Environment.SpecialFolder.ApplicationData,Environment.SpecialFolder.CommonApplicationData,Environment.SpecialFolder.DesktopDirectory,Environment.SpecialFolder.MyDocuments,Environment.SpecialFolder.CommonProgramFiles,Environment.SpecialFolder.CommonProgramFilesX86}){
-    var p=Environment.GetFolderPath(id); if(p!=""&&Under(p,s))throw new Exception("یک زیرپوشهٔ اختصاصی برنامه را انتخاب کنید.");
+    var p=Environment.GetFolderPath(id); if(p!=""&&Under(p,s))throw new Exception(L.T("یک زیرپوشهٔ اختصاصی برنامه را انتخاب کنید."));
    }
   }
-  for(var p=s;p!=null;p=Path.GetDirectoryName(p))if((File.GetAttributes(p)&FileAttributes.ReparsePoint)!=0)throw new Exception("پیوند یا مسیر ارجاعی باید از مسیر واقعی اضافه شود.");
+  for(var p=s;p!=null;p=Path.GetDirectoryName(p))if((File.GetAttributes(p)&FileAttributes.ReparsePoint)!=0)throw new Exception(L.T("پیوند یا مسیر ارجاعی باید از مسیر واقعی اضافه شود."));
  }
  static bool Executable(string s){return new[]{".exe",".com",".scr"}.Contains(Path.GetExtension(s),CI);}
  internal static string ServicePath(string id){
-  if(string.IsNullOrWhiteSpace(id)||id.Contains("\\"))throw new Exception("شناسهٔ سرویس نامعتبر است.");
+  if(string.IsNullOrWhiteSpace(id)||id.Contains("\\"))throw new Exception(L.T("شناسهٔ سرویس نامعتبر است."));
   using(var k=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\"+id)){
-   if(k==null||((int)k.GetValue("Type",0)&0x30)==0)throw new Exception("سرویس در دسترس نیست.");
+   if(k==null||((int)k.GetValue("Type",0)&0x30)==0)throw new Exception(L.T("سرویس در دسترس نیست."));
    var p=App.ServiceExe(k.GetValue("ImagePath") as string);
-   if(p==null)throw new Exception("مسیر اجرایی سرویس تشخیص داده نشد.");
+   if(p==null)throw new Exception(L.T("مسیر اجرایی سرویس تشخیص داده نشد."));
    Guard(p,false);return p;
   }
  }
@@ -92,15 +100,15 @@ static class Engine {
   e.Warning=null;
   foreach(var extra in e.Extras){
    try{Guard(extra,false);files.Add(extra);}
-   catch{e.Warning="مسیر همراه قابل بررسی نیست. "+extra;}
+   catch{e.Warning=L.T("مسیر همراه قابل بررسی نیست. ")+extra;}
   }
   try{
    Guard(e.Target,e.Tree);
-   if(!e.Tree){if(!File.Exists(e.Target))throw new Exception("فایل پیدا نشد.");files.Add(e.Target);}
+   if(!e.Tree){if(!File.Exists(e.Target))throw new Exception(L.T("فایل پیدا نشد."));files.Add(e.Target);}
    else{
     var stack=new Stack<string>(); stack.Push(e.Target); int n=0,skip=0;
     while(stack.Count>0){
-     if(++n>5000||files.Count>1000)throw new Exception("پوشه بسیار بزرگ است. محدوده را کوچک کنید.");
+     if(++n>5000||files.Count>1000)throw new Exception(L.T("پوشه بسیار بزرگ است. محدوده را کوچک کنید."));
      var dir=stack.Pop();
      try{
       foreach(var f in Directory.EnumerateFileSystemEntries(dir)){
@@ -111,11 +119,11 @@ static class Engine {
       }
      }catch(Exception){skip++;}
     }
-    if(skip>0)e.Warning=skip+" مسیر خوانده نشد یا پیوند بود.";
-    if(files.Count>1000)throw new Exception("بیش از هزار فایل، پوشهٔ کوچک‌تری انتخاب کنید.");
+    if(skip>0)e.Warning=skip+L.T(" مسیر خوانده نشد یا پیوند بود.");
+    if(files.Count>1000)throw new Exception(L.T("بیش از هزار فایل، پوشهٔ کوچک‌تری انتخاب کنید."));
    }
    e.Known=files.OrderBy(x=>x,CI).ToList();
-   if(e.Count==0&&e.Folders.Count+e.Services.Count==0)e.Warning="فایل اجرایی یافت نشد.";
+   if(e.Count==0&&e.Folders.Count+e.Services.Count==0)e.Warning=L.T("فایل اجرایی یافت نشد.");
   }catch(Exception x){e.Warning=x.Message;e.Known=files.Take(1000).ToList();}
  }
  public static List<Entry> Catalog(){
@@ -142,7 +150,7 @@ static class Engine {
   foreach(var proc in Process.GetProcesses())using(proc)try{
    var p=proc.MainModule.FileName;
    if(Local(p)&&!Under(p,Environment.GetFolderPath(Environment.SpecialFolder.Windows)))
-    map["#"+p]=new Entry{Name=proc.ProcessName+"  •  در حال اجرا",Target=p};
+    map["#"+p]=new Entry{Name=proc.ProcessName+L.T("  •  در حال اجرا"),Target=p};
   }catch{}
   return map.Values.OrderBy(e=>e.Name).ToList();
  }
@@ -186,13 +194,13 @@ static class Engine {
   string issue=null;
   if(!preview){
    dynamic policy=Com("FwPolicy2");
-   if(policy.LocalPolicyModifyState!=0||!policy.FirewallEnabled[1]||!policy.FirewallEnabled[2]||!policy.FirewallEnabled[4])issue="دیوارهٔ آتش خاموش است یا سیاست ویندوز محدودیت دارد.";
+   if(policy.LocalPolicyModifyState!=0||!policy.FirewallEnabled[1]||!policy.FirewallEnabled[2]||!policy.FirewallEnabled[4])issue=L.T("دیوارهٔ آتش خاموش است یا سیاست ویندوز محدودیت دارد.");
    dynamic rules=policy.Rules;
    foreach(dynamic r in rules){
     string name=r.Name;
     if(name==null||!name.StartsWith(Prefix,StringComparison.Ordinal))continue;
     if(name.Length!=Prefix.Length+66 || !((string)r.Description??"").StartsWith("Sepehr - ",StringComparison.Ordinal))continue;
-    if(!owned.Add(name)){issue="قوانین هم‌نام یافت شدند. تطبیق مؤثر را بررسی کنید.";continue;}
+    if(!owned.Add(name)){issue=L.T("قوانین هم‌نام یافت شدند. تطبیق مؤثر را بررسی کنید.");continue;}
     Tuple<string,int> pair;
     if(wanted.TryGetValue(name,out pair)&&Matches(r,pair.Item1,pair.Item2))valid.Add(name);
    }
@@ -204,7 +212,7 @@ static class Engine {
      dynamic r=Com("FWRule");r.Name=kv.Key;r.Description="Sepehr - v"+Release.Number+" - "+Path.GetFileName(path);
      r.ApplicationName=path;r.Protocol=256;r.Direction=d;r.Profiles=Int32.MaxValue;r.Action=0;r.Enabled=true;
      rules.Add(r);
-     if(!Matches(rules.Item(kv.Key),path,d))throw new Exception("مشخصات قانون با درخواست یکسان نیست.");
+     if(!Matches(rules.Item(kv.Key),path,d))throw new Exception(L.T("مشخصات قانون با درخواست یکسان نیست."));
      valid.Add(kv.Key);
     }catch(Exception ex){if(integration)throw; if(issue==null)issue=path+" • "+ex.Message;}
    }
@@ -214,14 +222,14 @@ static class Engine {
    }
    var obsolete=new HashSet<string>(owned.Except(wanted.Keys));
    foreach(var name in obsolete)try{rules.Remove(name);}catch(Exception ex){issue=ex.Message;}
-   if(obsolete.Count>0)foreach(dynamic rule in rules)if(obsolete.Contains((string)rule.Name))issue="حذف برخی قوانین تأیید نشد.";
+   if(obsolete.Count>0)foreach(dynamic rule in rules)if(obsolete.Contains((string)rule.Name))issue=L.T("حذف برخی قوانین تأیید نشد.");
   }
   foreach(var e in rows){
    int covered=e.Known.Count(p=>wanted.ContainsKey(Id(p,2)));
    bool bad=issue!=null||e.Warning!=null||preview;
-   e.Status=preview?"پیش‌نمایش":issue!=null?"تأیید نشد":e.Warning!=null?"بررسی ناقص":e.Block?(e.AutoStrict?"قطع و منع فرزند":"ثبت محلی"):covered>0?"هم‌پوشانی":"بدون قانون سپهر";
+   e.Status=preview?L.T("پیش‌نمایش"):issue!=null?L.T("تأیید نشد"):e.Warning!=null?L.T("بررسی ناقص"):e.Block?(e.AutoStrict?L.T("قطع و منع فرزند"):L.T("ثبت محلی")):covered>0?L.T("هم‌پوشانی"):L.T("بدون قانون سپهر");
    e.Tone=bad?"#BA5217":e.Block?"#04796A":covered>0?"#BA5217":"#475C77";
   }
-  return issue??(rows.Any(e=>e.Warning!=null)?"برخی مسیرها کامل بررسی نشدند. جزئیات ردیف را ببینید.":null);
+  return issue??(rows.Any(e=>e.Warning!=null)?L.T("برخی مسیرها کامل بررسی نشدند. جزئیات ردیف را ببینید."):null);
  }
 }

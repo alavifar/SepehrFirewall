@@ -20,25 +20,25 @@ partial class App {
  }
  static int FromLink(string[] args){
   try{
-   if(args.Length!=2||args[1].Length!=65)throw new Exception("میان‌بر معتبر نیست.");
+   if(args.Length!=2||args[1].Length!=65)throw new Exception(L.T("میان‌بر معتبر نیست."));
    var rows=Engine.Read();
    string path;
    var row=ResolveLink(rows,args[1],out path);
-   if(row==null)throw new Exception("ردیف مسدود با حفاظت خودکار پیدا نشد. تنظیمات و میان‌بر را بررسی کنید.");
+   if(row==null)throw new Exception(L.T("ردیف مسدود با حفاظت خودکار پیدا نشد. تنظیمات و میان‌بر را بررسی کنید."));
    bool owner;
    using(var gate=new Mutex(true,@"Local\Sepehr.Strict."+Strict.Profile(path),out owner)){
-    if(!owner)throw new Exception("اجرای دیگری در حال بررسی است.");
+    if(!owner)throw new Exception(L.T("اجرای دیگری در حال بررسی است."));
     var saved=Engine.Json().Serialize(rows);
-    if(row.Unresolved.Count>0)throw new Exception("همراه ناشناخته را در سپهر بررسی کنید.");
+    if(row.Unresolved.Count>0)throw new Exception(L.T("همراه ناشناخته را در سپهر بررسی کنید."));
     Engine.Scan(row);
-    if(saved!=Engine.Json().Serialize(rows))throw new Exception("فهرست فایل‌ها تغییر کرده است. در سپهر بازبینی کنید.");
+    if(saved!=Engine.Json().Serialize(rows))throw new Exception(L.T("فهرست فایل‌ها تغییر کرده است. در سپهر بازبینی کنید."));
     var error=Automatic.Apply(rows,true)??Discover(rows);
     if(error!=null)throw new Exception(error);
     LaunchChecked(rows,row,path,saved);
     return 0;
    }
   }catch(Exception ex){
-   MessageBox.Show("اجرای محفظه متوقف شد. اجرای عادی انجام نشد.\n"+ex.Message,Release.Caption,MessageBoxButton.OK,MessageBoxImage.Warning,MessageBoxResult.OK,MessageBoxOptions.RtlReading|MessageBoxOptions.RightAlign);
+   MessageBox.Show(L.T("اجرای محفظه متوقف شد. اجرای عادی انجام نشد.\n")+ex.Message,Release.Caption,MessageBoxButton.OK,MessageBoxImage.Warning,MessageBoxResult.OK,L.Options);
    return 1;
   }
  }
@@ -57,13 +57,13 @@ partial class App {
   void SetPath([MarshalAs(UnmanagedType.LPWStr)]string path);
  }
  internal static void WriteLink(string dest,string key){
-  if(File.Exists(dest)||Directory.Exists(dest))throw new Exception("این میان‌بر از قبل وجود دارد. برای جایگزینی، ابتدا میان‌بر پیشین را حذف کنید.");
+  if(File.Exists(dest)||Directory.Exists(dest))throw new Exception(L.T("این میان‌بر از قبل وجود دارد. برای جایگزینی، ابتدا میان‌بر پیشین را حذف کنید."));
   var type=Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"),true);
   var link=(IShellLinkW)Activator.CreateInstance(type);
   link.SetPath(Engine.Self);
   link.SetWorkingDirectory(Path.GetDirectoryName(Engine.Self));
   link.SetArguments("--strict "+key);
-  link.SetDescription(Release.Caption+" • محفظهٔ اختصاصی");
+  link.SetDescription(Release.Caption+L.T(" • محفظهٔ اختصاصی"));
   ((IPersistFile)link).Save(dest,true);
   var saved=(IShellLinkW)Activator.CreateInstance(type);
   ((IPersistFile)saved).Load(dest,0);
@@ -71,28 +71,28 @@ partial class App {
   saved.GetPath(target,target.Capacity,IntPtr.Zero,4);
   saved.GetArguments(args,args.Capacity);
   if(!Engine.CI.Equals(target.ToString(),Engine.Self)||args.ToString()!="--strict "+key)
-   throw new Exception("ذخیرهٔ میان‌بر تأیید نشد.");
+   throw new Exception(L.T("ذخیرهٔ میان‌بر تأیید نشد."));
  }
- static void MakeLink(Window d,Entry row,bool login){
+ void MakeLink(Window d,Entry row,bool login){
   try{
    string path=row.Target;
    if(row.Tree){
-    var pick=new Microsoft.Win32.OpenFileDialog{Title=Release.Caption+" • فایل اصلی",InitialDirectory=path,Filter="برنامه|*.exe"};
+    var pick=new Microsoft.Win32.OpenFileDialog{Title=Release.Caption+L.T(" • فایل اصلی"),InitialDirectory=path,Filter=L.T("برنامه|*.exe")};
     if(pick.ShowDialog(d)!=true)return;
     path=pick.FileName;
    }
    if(!AllowedTarget(row,path)||!row.Known.Contains(path,Engine.CI)||row.Warning!=null||row.Pending.Count>0)
-    throw new Exception("فایل اصلی مسدود و بدون هشدار را انتخاب کنید.");
+    throw new Exception(L.T("فایل اصلی مسدود و بدون هشدار را انتخاب کنید."));
    Engine.Guard(path,false);
    var key=LinkKey(row,path);
    string dir=Environment.GetFolderPath(login?Environment.SpecialFolder.Startup:Environment.SpecialFolder.DesktopDirectory);
-   if(!Directory.Exists(dir))throw new Exception("پوشهٔ میان‌بر در دسترس نیست.");
-   string dest=Path.Combine(dir,"سپهر - "+Path.GetFileNameWithoutExtension(path)+" - "+key.Substring(33,8)+".lnk");
-   string question=(login?"هنگام ورود به این حساب، ویندوز این برنامه را از میان‌بر محفظه باز کند؟ ابتدا اجرای عادی آن را در آغاز ویندوز غیرفعال کنید.":"میان‌بر محفظه روی دسکتاپ ساخته شود؟")+
-    "\n"+path+"\nفقط این میان‌بر از محفظه استفاده می‌کند. میان‌برهای قبلی تغییر نمی‌کنند. برای لغو، فایل زیر را حذف کنید.\n"+dest;
-   if(MessageBox.Show(d,question,Release.Caption,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No,MessageBoxOptions.RightAlign|MessageBoxOptions.RtlReading)!=MessageBoxResult.Yes)return;
+   if(!Directory.Exists(dir))throw new Exception(L.T("پوشهٔ میان‌بر در دسترس نیست."));
+   string dest=Path.Combine(dir,L.T("سپهر - ")+Path.GetFileNameWithoutExtension(path)+" - "+key.Substring(33,8)+".lnk");
+   string question=(login?L.T("هنگام ورود به این حساب، ویندوز این برنامه را از میان‌بر محفظه باز کند؟ ابتدا اجرای عادی آن را در آغاز ویندوز غیرفعال کنید."):L.T("میان‌بر محفظه روی دسکتاپ ساخته شود؟"))+
+    "\n"+path+L.T("\nفقط این میان‌بر از محفظه استفاده می‌کند. میان‌برهای قبلی تغییر نمی‌کنند. برای لغو، فایل زیر را حذف کنید.\n")+dest;
+   if(Prompt(question,true,false,false,d)!=MessageBoxResult.Yes)return;
    WriteLink(dest,key);
-   MessageBox.Show(d,"میان‌بر ساخته شد. پس از تغییر نسخه یا جابه‌جایی سپهر آن را دوباره بسازید.\n"+dest,Release.Caption);
-  }catch(Exception ex){MessageBox.Show(d,ex.Message,Release.Caption);}
+   Prompt(L.T("میان‌بر ساخته شد. پس از تغییر نسخه یا جابه‌جایی سپهر آن را دوباره بسازید.\n")+dest,false,false,false,d);
+  }catch(Exception ex){Prompt(ex.Message,false,false,false,d);}
  }
 }

@@ -43,7 +43,7 @@ internal static class Strict {
  [DllImport("kernel32.dll")]static extern uint WaitForSingleObject(IntPtr handle,uint timeout);
  [DllImport("kernel32.dll",SetLastError=true)]static extern bool GetExitCodeProcess(IntPtr process,out int result);
  static void Require(bool ok,string text){
-  if(!ok)throw new Exception(text+" • کد ویندوز "+Marshal.GetLastWin32Error());
+  if(!ok)throw new Exception(text+L.T(" • کد ویندوز ")+Marshal.GetLastWin32Error());
  }
  internal static string Profile(string path){
   using(var sha=SHA256.Create())return "TickLab.Sepehr."+BitConverter.ToString(sha.ComputeHash(Encoding.Unicode.GetBytes(Path.GetFullPath(path).ToUpperInvariant()))).Replace("-","").Substring(0,32);
@@ -51,57 +51,57 @@ internal static class Strict {
  static IntPtr Identity(string path){
   string name=Profile(path);
   IntPtr sid;
-  int hr=CreateAppContainerProfile(name,"سپهر • اجرای محدود",name,IntPtr.Zero,0,out sid);
+  int hr=CreateAppContainerProfile(name,L.T("سپهر • اجرای محدود"),name,IntPtr.Zero,0,out sid);
   if(hr==unchecked((int)0x800700B7))hr=DeriveAppContainerSidFromAppContainerName(name,out sid);
-  if(hr!=0||sid==IntPtr.Zero)throw new Exception("ساخت شناسهٔ محدود ممکن نشد. "+hr.ToString("X8"));
+  if(hr!=0||sid==IntPtr.Zero)throw new Exception(L.T("ساخت شناسهٔ محدود ممکن نشد. ")+hr.ToString("X8"));
   return sid;
  }
  static void CheckToken(IntPtr process,IntPtr sid){
-  IntPtr token;Require(OpenProcessToken(process,8,out token),"خواندن شناسهٔ امنیتی ممکن نشد");
+  IntPtr token;Require(OpenProcessToken(process,8,out token),L.T("خواندن شناسهٔ امنیتی ممکن نشد"));
   var data=Marshal.AllocHGlobal(4096);
   try{
    int used;
    foreach(int type in new[]{29,30,31}){
-    Require(GetTokenInformation(token,type,data,4096,out used),"خواندن محدودیت‌ها ممکن نشد");
-    if(type==29&&Marshal.ReadInt32(data)!=1)throw new Exception("محفظهٔ برنامه فعال نیست.");
-    if(type==30&&Marshal.ReadInt32(data)!=0)throw new Exception("مجوز اضافی در محفظه وجود دارد.");
-    if(type==31&&!EqualSid(sid,Marshal.ReadIntPtr(data)))throw new Exception("شناسهٔ محفظه مطابق انتظار نیست.");
+    Require(GetTokenInformation(token,type,data,4096,out used),L.T("خواندن محدودیت‌ها ممکن نشد"));
+    if(type==29&&Marshal.ReadInt32(data)!=1)throw new Exception(L.T("محفظهٔ برنامه فعال نیست."));
+    if(type==30&&Marshal.ReadInt32(data)!=0)throw new Exception(L.T("مجوز اضافی در محفظه وجود دارد."));
+    if(type==31&&!EqualSid(sid,Marshal.ReadIntPtr(data)))throw new Exception(L.T("شناسهٔ محفظه مطابق انتظار نیست."));
    }
    uint child;
-   Require(GetProcessMitigationPolicy(process,13,out child,new IntPtr(4)),"بررسی سیاست ایجاد فرزند ممکن نشد");
-   if((child&7)!=1)throw new Exception("سیاست منع فرزند تأیید نشد.");
+   Require(GetProcessMitigationPolicy(process,13,out child,new IntPtr(4)),L.T("بررسی سیاست ایجاد فرزند ممکن نشد"));
+   if((child&7)!=1)throw new Exception(L.T("سیاست منع فرزند تأیید نشد."));
   }finally{Marshal.FreeHGlobal(data);CloseHandle(token);}
  }
  internal static int Run(string path,bool test){
   path=Path.GetFullPath(path);
-  if(!path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)||!File.Exists(path))throw new Exception("فایل اجرایی در دسترس نیست.");
+  if(!path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)||!File.Exists(path))throw new Exception(L.T("فایل اجرایی در دسترس نیست."));
   IntPtr none=IntPtr.Zero,sid=Identity(path),memory=none,cap=none,restriction=none,size=none;
   bool ready=false,resumed=false;
   ProcessInfo pi=new ProcessInfo();
   try{
    InitializeProcThreadAttributeList(none,2,0,ref size);
-   if(size==none)throw new Exception("ویندوز از این روش پشتیبانی نمی‌کند.");
+   if(size==none)throw new Exception(L.T("ویندوز از این روش پشتیبانی نمی‌کند."));
    memory=Marshal.AllocHGlobal(size);
-   Require(InitializeProcThreadAttributeList(memory,2,0,ref size),"ایجاد فهرست محدودیت‌ها ممکن نشد");
+   Require(InitializeProcThreadAttributeList(memory,2,0,ref size),L.T("ایجاد فهرست محدودیت‌ها ممکن نشد"));
    ready=true;
    int bytes=Marshal.SizeOf(typeof(Caps));
    cap=Marshal.AllocHGlobal(bytes);Marshal.StructureToPtr(new Caps{Sid=sid},cap,false);
    restriction=Marshal.AllocHGlobal(4);Marshal.WriteInt32(restriction,1);
-   Require(UpdateProcThreadAttribute(memory,0,new IntPtr(0x20009),cap,new IntPtr(bytes),none,none),"تنظیم محفظه ممکن نشد");
-   Require(UpdateProcThreadAttribute(memory,0,new IntPtr(0x2000E),restriction,new IntPtr(4),none,none),"تنظیم منع ایجاد فرزند ممکن نشد");
+   Require(UpdateProcThreadAttribute(memory,0,new IntPtr(0x20009),cap,new IntPtr(bytes),none,none),L.T("تنظیم محفظه ممکن نشد"));
+   Require(UpdateProcThreadAttribute(memory,0,new IntPtr(0x2000E),restriction,new IntPtr(4),none,none),L.T("تنظیم منع ایجاد فرزند ممکن نشد"));
    var si=new Startup{cb=Marshal.SizeOf(typeof(Startup)),attributes=memory};
-   Require(CreateProcessW(path,new StringBuilder("\""+path+"\""),none,none,false,0x00080004,none,Path.GetDirectoryName(path),ref si,out pi),"ویندوز اجرای محدود را نپذیرفت");
+   Require(CreateProcessW(path,new StringBuilder("\""+path+"\""),none,none,false,0x00080004,none,Path.GetDirectoryName(path),ref si,out pi),L.T("ویندوز اجرای محدود را نپذیرفت"));
    CheckToken(pi.process,sid);
-   if(ResumeThread(pi.thread)!=1)throw new Exception("شروع کنترل‌شده ممکن نشد.");
+   if(ResumeThread(pi.thread)!=1)throw new Exception(L.T("شروع کنترل‌شده ممکن نشد."));
    resumed=true;
    uint wait=WaitForSingleObject(pi.process,test?15000u:1200u);
-   if(wait!=0&&wait!=258){TerminateProcess(pi.process,1);throw new Exception("وضعیت فرایند تأیید نشد.");}
+   if(wait!=0&&wait!=258){TerminateProcess(pi.process,1);throw new Exception(L.T("وضعیت فرایند تأیید نشد."));}
    if(wait==0){
-    int exit;Require(GetExitCodeProcess(pi.process,out exit),"خروجی برنامه خوانده نشد");
+    int exit;Require(GetExitCodeProcess(pi.process,out exit),L.T("خروجی برنامه خوانده نشد"));
     if(test)return exit;
-    throw new Exception("برنامه در محیط محدود بلافاصله بسته شد. کد خروج "+exit.ToString("X8"));
+    throw new Exception(L.T("برنامه در محیط محدود بلافاصله بسته شد. کد خروج ")+exit.ToString("X8"));
    }
-   if(test)throw new Exception("پاسخ آزمون دریافت نشد.");
+   if(test)throw new Exception(L.T("پاسخ آزمون دریافت نشد."));
    return pi.pid;
   }finally{
    if(pi.process!=none&&!resumed)TerminateProcess(pi.process,1);

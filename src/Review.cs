@@ -28,24 +28,24 @@ public class EffectivePolicy{
     StandardOutputEncoding=Encoding.UTF8,RedirectStandardOutput=true,RedirectStandardError=true};
   using(var p=Process.Start(start)){
    var data=p.StandardOutput.ReadToEndAsync();var err=p.StandardError.ReadToEndAsync();
-   if(!p.WaitForExit(120000)){p.Kill();throw new Exception("مهلت خواندن قوانین مؤثر تمام شد.");}
-   if(p.ExitCode!=0||string.IsNullOrWhiteSpace(data.Result))throw new Exception("خواندن قوانین مؤثر ویندوز ممکن نشد. وضعیت تأیید نشده است.");
+   if(!p.WaitForExit(120000)){p.Kill();throw new Exception(L.T("مهلت خواندن قوانین مؤثر تمام شد."));}
+   if(p.ExitCode!=0||string.IsNullOrWhiteSpace(data.Result))throw new Exception(L.T("خواندن قوانین مؤثر ویندوز ممکن نشد. وضعیت تأیید نشده است."));
    var policy=Engine.Json().Deserialize<EffectivePolicy>(data.Result);
-   if(policy==null||policy.Rules==null)throw new Exception("پاسخ ویندوز ناقص است.");
+   if(policy==null||policy.Rules==null)throw new Exception(L.T("پاسخ ویندوز ناقص است."));
    return policy;
   }
  }
  public List<string> Compare(Dictionary<string,Tuple<string,int>> plan){
   var errors=new List<string>();
-  if(!Profiles)errors.Add("یک نمایه خاموش است یا اجازهٔ اعمال قواعد محلی ندارد.");
+  if(!Profiles)errors.Add(L.T("یک نمایه خاموش است یا اجازهٔ اعمال قواعد محلی ندارد."));
   var byId=Rules.ToLookup(x=>x.Id,Engine.CI);
   foreach(var pair in plan){
    var found=byId[pair.Key].ToList();
    var expected=pair.Value;
    if(found.Count!=1||!found[0].OK||!Engine.CI.Equals(expected.Item1,found[0].Path)||found[0].Direction!=(expected.Item2==1?"Inbound":"Outbound"))
-    errors.Add((expected.Item2==1?"ورودی":"خروجی")+" تأیید نشد    "+expected.Item1);
+    errors.Add((expected.Item2==1?L.T("ورودی"):L.T("خروجی"))+L.T(" تأیید نشد    ")+expected.Item1);
   }
-  foreach(var r in Rules)if(!plan.ContainsKey(r.Id))errors.Add("قانون اضافی    "+r.Path);
+  foreach(var r in Rules)if(!plan.ContainsKey(r.Id))errors.Add(L.T("قانون اضافی    ")+r.Path);
   return errors;
  }
 }
@@ -85,8 +85,8 @@ partial class App {
  async void Verify(){
   if(busy)return;
   busy=true;Get<Grid>("PanelBody").IsEnabled=false;
-  Text("Log").Text="در حال خواندن سیاست مؤثر ویندوز و مقایسهٔ هر دو جهت…";
-  string summary="بررسی کامل نشد.";
+  Text("Log").Text=L.T("در حال خواندن سیاست مؤثر ویندوز و مقایسهٔ هر دو جهت…");
+  string summary=L.T("بررسی کامل نشد.");
   bool passed=false;
   try{
    var plan=Engine.Plan(rows);
@@ -94,14 +94,14 @@ partial class App {
    var errors=policy.Compare(plan);
    var autoError=await Task.Run(()=>Automatic.Apply(rows,true));
    if(autoError!=null)errors.Add(autoError);
-   foreach(var row in rows.Where(r=>r.Block&&r.Warning!=null))errors.Add(row.Name+" • "+row.Warning);
-   foreach(var row in rows.Where(r=>r.Block&&r.Pending.Count!=0))errors.Add(row.Name+" • فرزند بدون قانون سپهر مشاهده شده است.");
+   foreach(var row in rows.Where(r=>r.Block&&r.Warning!=null))errors.Add(row.DisplayName+" • "+row.Warning);
+   foreach(var row in rows.Where(r=>r.Block&&r.Pending.Count!=0))errors.Add(row.DisplayName+L.T(" • فرزند بدون قانون سپهر مشاهده شده است."));
    passed=errors.Count==0;
-   summary=passed?(plan.Count==0?"سپهر قانون مسدودسازی فعالی ندارد.":"قوانین ورودی و خروجی با سیاست مؤثر ویندوز تطبیق دارند."):"تطبیق کامل نیست. موارد نیازمند بررسی را ببینید.";
-   var desc=summary+"\n\nمسیرهای درخواستی برای قطع    "+(plan.Count/2)+"\nقوانین مورد انتظار    "+plan.Count+"\nقوانین سپهر در سیاست مؤثر    "+policy.Rules.Length+
-    "\nنمایه‌های دارای سیاست پیش‌فرض قطع خروجی    "+policy.DefaultBlock+" از ۳\n\nرفع قطع فقط قوانین سپهر را برمی‌دارد. این بررسی لحظه‌ای است و اتصال واقعی همهٔ برنامه‌ها را آزمایش نمی‌کند.\n\n"+string.Join("\n",errors);
+   summary=passed?(plan.Count==0?L.T("سپهر قانون مسدودسازی فعالی ندارد."):L.T("قوانین ورودی و خروجی با سیاست مؤثر ویندوز تطبیق دارند.")):L.T("تطبیق کامل نیست. موارد نیازمند بررسی را ببینید.");
+   var desc=summary+L.T("\n\nمسیرهای درخواستی برای قطع    ")+(plan.Count/2)+L.T("\nقوانین مورد انتظار    ")+plan.Count+L.T("\nقوانین سپهر در سیاست مؤثر    ")+policy.Rules.Length+
+    L.T("\nنمایه‌های دارای سیاست پیش‌فرض قطع خروجی    ")+policy.DefaultBlock+L.T(" از ۳\n\nرفع قطع فقط قوانین سپهر را برمی‌دارد. این بررسی لحظه‌ای است و اتصال واقعی همهٔ برنامه‌ها را آزمایش نمی‌کند.\n\n")+string.Join("\n",errors);
    Say(desc);
-  }catch(Exception ex){summary="تطبیق تأیید نشد.";Say(summary+"\n"+ex.Message);}
+  }catch(Exception ex){summary=L.T("تطبیق تأیید نشد.");Say(summary+"\n"+ex.Message);}
   finally{busy=false;Get<Grid>("PanelBody").IsEnabled=true;Text("Log").Text=summary;Text("Log").Foreground=passed?Paint("Link"):System.Windows.Media.Brushes.DarkOrange;}
  }
 }
