@@ -8,7 +8,7 @@ using Microsoft.Win32;
 using System.Web.Script.Serialization;
 using System.Diagnostics;
 
-public class Entry {
+public partial class Entry {
  public string Name {get;set;}
  [ScriptIgnore] public string DisplayName {
   get{

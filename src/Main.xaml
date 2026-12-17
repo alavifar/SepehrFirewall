@@ -27,7 +27,15 @@
 <DataGrid x:Name="Table" EnableRowVirtualization="True" IsReadOnly="True" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserAddRows="False" RowHeight="55" HeadersVisibility="Column" Background="{DynamicResource Card}" BorderThickness="0" GridLinesVisibility="Horizontal" RowBackground="{DynamicResource Card}" Foreground="{DynamicResource Ink}" HorizontalGridLinesBrush="{DynamicResource Soft}" SelectionMode="Extended" SelectionUnit="FullRow">
 <DataGrid.Resources><SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#D8EBFF"/><SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#11375B"/></DataGrid.Resources>
 <DataGrid.Columns>
-<DataGridTextColumn Binding="{Binding DisplayName}" Width="174"/>
+<DataGridTemplateColumn Width="220" SortMemberPath="DisplayName">
+ <DataGridTemplateColumn.CellTemplate><DataTemplate>
+  <Grid ToolTip="{Binding DisplayName}">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="25"/><ColumnDefinition Width="9"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Image Source="{Binding AppIcon}" Width="24" Height="24" FlowDirection="LeftToRight" RenderOptions.BitmapScalingMode="HighQuality" SnapsToDevicePixels="True"/>
+   <TextBlock Grid.Column="2" Text="{Binding DisplayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+  </Grid>
+ </DataTemplate></DataGridTemplateColumn.CellTemplate>
+</DataGridTemplateColumn>
 <DataGridTextColumn Binding="{Binding Mode}" Width="102"/>
 <DataGridTextColumn Binding="{Binding Kind}" Width="136"/>
 <DataGridTextColumn Binding="{Binding Count}" Width="75"/>

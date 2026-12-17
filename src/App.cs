@@ -191,7 +191,9 @@ partial class App{
    error=ex.Message;
    try{rows=Engine.Read();}catch{tick.Stop();}
    foreach(var e in rows){e.Status=L.T("تأیید نشد");e.Tone="#BA5217";}
-  }finally{
+  }
+  try{await Task.Run(()=>{foreach(var row in rows)row.RefreshIcon();});}
+  finally{
    ShowRows();busy=false;Get<Grid>("PanelBody").IsEnabled=true;
    Text("Log").SetResourceReference(TextBlock.ForegroundProperty,error==null?"Success":"Failure");
    Text("Log").Text=DateTime.Now.ToString("HH:mm:ss")+"   •   "+(error??L.T("تطبیق محلی انجام شد. تغییر پوشه‌ها و بازبینی ۳۰ ثانیه‌ای پایش می‌شوند."));
@@ -244,6 +246,7 @@ partial class App{
    int i=rows.Count;
    var e=new Entry{Name=name,Tree=i!=2,Target=@"C:\Apps\"+name+(i==2?@"\Update.exe":""),Block=i%2==0};
    if(i==0)e.Services.Add(L.T("نمونه"));if(i==2)e.Folders.Add(L.T("نمونه"));e.Known=Enumerable.Range(0,new[]{12,5,1,8}[i]).Select(j=>name+j).ToList();
+   e.AppIcon=IconArt.Preview(i);
    e.AutoStrict=i==0;e.Status=e.AutoStrict?L.T("قطع و منع فرزند"):e.Block?L.T("ثبت محلی"):L.T("بدون قانون سپهر");e.Tone=e.Block?"#04796A":"#475C77";rows.Add(e);
   }
   ShowRows();Text("Net").Text=L.T("●  متصل");Text("IpTitle").Text=L.T("محلی • وای‌فای");Text("Ip").Text="192.168.1.24";Text("RouteTitle").Text=L.T("مجازی • تونل");Text("Route").Text="10.0.0.8";Text("PublicIp").Text="203.0.113.42";Btn("Geo").Content=L.T("تهران، ایران");
