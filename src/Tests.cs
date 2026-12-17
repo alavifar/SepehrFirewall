@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Collections.Generic;
 static class Tests {
  static void Check(bool ok){if(!ok)throw new Exception("آزمون ناموفق");}
@@ -21,16 +22,18 @@ static class Tests {
   Engine.Self=Path.Combine(Path.GetDirectoryName(Engine.Self),"Sepehr.exe");
   int result=0;
   try{
-   if(Probe()!=0)return 12;
+   if(Probe()!=0&&Probe()!=0)return 12;
    string error=Engine.Sync(items,false,true);
    if(error!=null||e.Count!=1){Console.Error.WriteLine(error+" "+e.Warning+" "+e.Count);result=e.Count==0?17:13;}
    else if(Probe()!=3)result=14;
+   else if(EffectivePolicy.Load(Engine.RulePrefix).Compare(Engine.Plan(items)).Count!=0)result=18;
   }finally{
    items.Clear();
    if(Engine.Sync(items,false,true)!=null)result=15;
    Directory.Delete(dir);
   }
   if(result==0&&Probe()!=0)result=16;
+  if(result==0&&EffectivePolicy.Load(Engine.RulePrefix).Rules.Length!=0)result=19;
   return result;
  }
  public static void Run(){
@@ -43,8 +46,31 @@ static class Tests {
    var one=new Entry{Target=root,Tree=true,Block=true};var two=new Entry{Target=a,Block=true};
    var rows=new List<Entry>{one,two};Engine.Sync(rows,true);
    Check(one.Count==2&&two.Count==1&&Engine.Plan(rows).Count==4);
-   File.WriteAllText(c,"");Engine.Sync(rows,true);Check(Engine.Plan(rows).Count==6);
+   var fake=new Dictionary<uint,Tuple<uint,string,string>>{
+    {1,Tuple.Create(0u,a,"10")},{2,Tuple.Create(1u,b,"12")},{3,Tuple.Create(2u,c,"14")},{4,Tuple.Create(1u,d,"01")}};
+   Check(new HashSet<string>(App.ChildPaths(fake,new[]{a})).SetEquals(new[]{b,c}));
+   var attached=new Entry{Target=a,Block=true};attached.Folders.Add(Path.GetDirectoryName(b));
+   Engine.Scan(attached);
+   Check(attached.Mode=="پیشرفته"&&attached.Known.Contains(b)&&attached.Count==2);
+   Check(App.Roots(new[]{one,attached,attached}).Count()==2);
+   var wanted=Engine.Plan(rows);
+   var effective=new EffectivePolicy{Profiles=true,Rules=wanted.Select(pair=>new EffectiveRule{OK=true,Id=pair.Key,Path=pair.Value.Item1,Direction=pair.Value.Item2==1?"Inbound":"Outbound"}).ToArray()};
+   Check(effective.Compare(wanted).Count==0);
+   effective.Rules[0].OK=false;
+   effective.Rules[1].Path=c;
+   effective.Rules[2].Id="unknown";
+   effective.Rules[3].Direction="wrong";
+   Check(effective.Compare(wanted).Count==5);
+   using(var watch=new FileSystemWatcher(root))
+   using(var evt=new System.Threading.ManualResetEvent(false)){
+    watch.Created+=(sender,args)=>{if(args.FullPath==c)evt.Set();};watch.EnableRaisingEvents=true;
+    File.WriteAllText(c,"");Check(evt.WaitOne(4000));
+   }
+   Engine.Sync(rows,true);Check(Engine.Plan(rows).Count==6);
    File.Delete(b);Engine.Sync(rows,true);Check(Engine.Plan(rows).Count==6);
+   Engine.Scan(attached);Check(attached.Known.Contains(b)&&attached.Warning!=null);
+   attached.Block=false;Engine.Scan(attached);Check(!attached.Known.Contains(b));
+   attached.Services.Add("Invalid\\Service");Engine.Scan(attached);Check(attached.Warning!=null);
    one.Block=false;Engine.Sync(rows,true);Check(Engine.Plan(rows).Count==2);
    Check(Engine.Id(a,1)==Engine.Id(a.ToUpperInvariant(),1)&&Engine.Id(a,1)!=Engine.Id(a,2));
    two.Block=false;Check(Engine.Plan(rows).Count==0);
@@ -78,8 +104,3 @@ static class Tests {
   }
  }
 }
-
-
-
-
-

@@ -20,7 +20,7 @@ using System.ServiceProcess;
 using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("Sepehr Firewall")]
 [assembly:AssemblyCompany("Tick Lab")]
-[assembly:AssemblyVersion("0.2.0.0")]
+[assembly:AssemblyVersion("0.3.0.0")]
 partial class App{
  Window w; List<Entry> rows; bool busy,geo,fetching; DateTime next;
  DispatcherTimer tick=new DispatcherTimer{Interval=TimeSpan.FromSeconds(30)};
@@ -62,6 +62,7 @@ partial class App{
   Get<System.Windows.Documents.Hyperlink>("Telegram").Click+=delegate{try{Process.Start(new ProcessStartInfo("https://t.me/ShrAlavifar"){UseShellExecute=true});}catch{Say("پیوند تلگرام باز نشد.");}};
   ThemeInit(demo);if(demo)return;
   rows=Engine.Read();
+  MonitorInit();Btn("Verify").Click+=delegate{Verify();};
   Btn("Offline").Click+=delegate{Offline();};
   Btn("Helpers").Click+=delegate{Helpers();};
   Btn("Apps").Click+=async delegate{
@@ -88,14 +89,14 @@ partial class App{
   Btn("Details").Click+=delegate{Details();};
   Table.MouseDoubleClick+=delegate{Details();};
   Btn("Refresh").Click+=delegate{next=DateTime.MinValue;Network();Sync(false);};
-  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش پوشه فقط هنگام اجرای سپهر هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «فایل‌های همراه» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «قوانین فعال» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
+  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش هنگام اجرای سپهر با اعلان تغییر پوشه و بازبینی هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
   Btn("Geo").Click+=delegate{
    if(geo)geo=false;
    else geo=Ask("برای دریافت آی‌پی عمومی و موقعیت تقریبی، هر پنج دقیقه در این نشست به ipinfo.io درخواست ارسال شود؟ سرویس آی‌پی خروجی شما را می‌بیند. برای توقف دوباره همین دکمه را بزنید.");
    next=DateTime.MinValue;Network();
   };
-  w.Closing+=(s,e)=>{if(busy){e.Cancel=true;return;}if(rows.Any(r=>r.Block&&r.Tree))e.Cancel=!Ask("قوانین قبلی باقی می‌مانند. با بستن سپهر، شناسایی فایل‌های جدید متوقف می‌شود. خارج می‌شوید؟");};
-  w.Loaded+=delegate{Network();Sync(false);tick.Tick+=delegate{if(mode==2&&!busy)ApplyTheme();Network();Sync(false);};tick.Start();};
+  w.Closing+=(s,e)=>{if(busy){e.Cancel=true;return;}if(rows.Any(r=>r.Block))e.Cancel=!Ask("قوانین قبلی باقی می‌مانند. با بستن سپهر، شناسایی فایل‌های جدید متوقف می‌شود. خارج می‌شوید؟");};
+  w.Loaded+=delegate{Network();Sync(false);tick.Tick+=delegate{if(busy||!w.IsEnabled)return;if(mode==2)ApplyTheme();Network();Sync(false);};tick.Start();};
  }
  void BrowseFile(string title){
   var d=new Microsoft.Win32.OpenFileDialog{Filter="فایل اجرایی|*.exe;*.com;*.scr",CheckFileExists=true};
@@ -135,19 +136,24 @@ partial class App{
   var e=Table.SelectedItem as Entry;if(e==null){Say("ابتدا یک ردیف را انتخاب کنید.");return;}
   var d=new Window{Owner=w,Title=e.Name,Width=800,Height=480,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=w.FontFamily,FontSize=14};
   var plan=Engine.Plan(rows);
-  d.Content=new TextBox{Background=Paint("Card"),Foreground=Paint("Ink"),Text=e.Target+"\r\n"+e.Status+"    "+e.Warning+"\r\n\r\n"+string.Join("\r\n",e.Known.Select(p=>(plan.ContainsKey(Engine.Id(p,2))?"[درخواست قطع]  ":"[آزاد]  ")+p)),IsReadOnly=true,Padding=new Thickness(14),HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+  string info=e.Name+"  •  "+e.Mode+"  •  "+e.Status+"\r\n"+e.Target+"\r\n"+e.Warning+"\r\n";
+  foreach(var file in e.Pending)info+="فرزند بدون قانون سپهر    "+file+"\r\n";
+  foreach(var f in e.Folders)info+="پوشهٔ همراه    "+f+"\r\n";
+  foreach(var id in e.Services)info+="سرویس    "+id+"\r\n";
+  var owners=rows.Where(r=>r.Block).SelectMany(r=>r.Known.Select(p=>new {Path=p,Name=r.Name})).ToLookup(x=>x.Path,x=>x.Name,Engine.CI);
+  d.Content=new TextBox{Background=Paint("Card"),Foreground=Paint("Ink"),Text=info+"\r\n"+string.Join("\r\n",e.Known.Select(p=>(plan.ContainsKey(Engine.Id(p,2))?"[قطع به درخواست "+string.Join("، ",owners[p])+"]  ":"[بدون درخواست سپهر]  ")+p)),IsReadOnly=true,Padding=new Thickness(14),HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
   d.ShowDialog();
  }
  void Change(bool block,bool all,bool delete){
   var set=all?rows.ToList():Table.SelectedItems.Cast<Entry>().ToList();
   if(set.Count==0){Say("ردیفی انتخاب نشده است.");return;}
   int count=set.SelectMany(e=>e.Known).Distinct(Engine.CI).Count();
-  if(!Ask((delete?"حذف ردیف‌ها و رفع محدودیت اختصاصی آن‌ها":block?"قطع ورودی و خروجی اینترنت و شبکهٔ محلی":"رفع قوانین اختصاصی سپهر")+"\n"+set.Count+" ردیف و "+count+" فایل شناسایی‌شده\n"+string.Join("\n",set.Take(6).Select(e=>e.Target))+(set.Count>6?"\n…":"")+"\n"+(block?"ابتدا برنامه‌های هدف را ببندید. فایل‌های جدید پوشه هم مشمول می‌شوند.":"محدودیت ردیف‌های مشترک باقی می‌ماند.")+"\nادامه می‌دهید؟"))return;
+  if(!Ask((delete?"حذف ردیف‌ها و رفع محدودیت اختصاصی آن‌ها":block?"قطع ورودی و خروجی اینترنت و شبکهٔ محلی":"رفع قوانین اختصاصی سپهر")+"\n"+set.Count+" ردیف و "+count+" فایل شناسایی‌شده\n"+string.Join("\n",set.Take(6).Select(e=>e.Target))+(set.Count>6?"\n…":"")+"\n"+(block?"ابتدا برنامه‌های هدف را ببندید. فایل‌های جدید پوشه هم مشمول می‌شوند.":"قوانین مشترک و سایر سیاست‌های ویندوز باقی می‌مانند. رفع قطع، دسترسی به اینترنت را تضمین نمی‌کند.")+"\nادامه می‌دهید؟"))return;
   foreach(var e in set)if(delete)rows.Remove(e);else e.Block=block;
   Sync(true);
  }
  void ShowRows(){
-  foreach(var item in rows)item.Tone=item.Status=="قوانین فعال"?(dark?"#4BE0C3":"#04796A"):item.Status=="بدون محدودیت سپهر"?(dark?"#B5CADF":"#475C77"):(dark?"#FFC37B":"#BA5217");
+  foreach(var item in rows)item.Tone=item.Status=="ثبت محلی"?(dark?"#4BE0C3":"#04796A"):item.Status=="بدون قانون سپهر"?(dark?"#B5CADF":"#475C77"):(dark?"#FFC37B":"#BA5217");
   var chosen=Table.SelectedItems.Cast<Entry>().ToList();Table.ItemsSource=rows;Table.Items.Refresh();foreach(var e in chosen)if(rows.Contains(e)&&!Table.SelectedItems.Contains(e))Table.SelectedItems.Add(e);
   Get<StackPanel>("Empty").Visibility=rows.Count==0?Visibility.Visible:Visibility.Collapsed;
   Text("Summary").Text=rows.Count+" ردیف     •     "+rows.Count(x=>x.Block)+" درخواست قطع     •     "+rows.SelectMany(e=>e.Known).Distinct(Engine.CI).Count()+" فایل یکتا";
@@ -159,9 +165,12 @@ partial class App{
   string error=null;
   try{
    if(save)Engine.Save(rows);
+   bool watching=UpdateWatch();
    error=await Task.Run(()=>{
     using(var svc=new ServiceController("MpsSvc"))if(svc.Status!=ServiceControllerStatus.Running)throw new Exception("سرویس دیوارهٔ آتش اجرا نیست.");
-    return Engine.Sync(rows,false);
+    var local=Engine.Sync(rows,false);
+    var pending=Discover(rows);
+    return local??pending??(watching?null:"پایش فوری بعضی پوشه‌ها فعال نیست. بازبینی دوره‌ای ادامه دارد.");
    });
   }catch(Exception ex){
    error=ex.Message;
@@ -170,7 +179,7 @@ partial class App{
   }finally{
    ShowRows();busy=false;Get<Grid>("PanelBody").IsEnabled=true;
    Text("Log").Foreground=error==null?(dark?Brushes.Aquamarine:Brushes.Teal):(dark?Brushes.Salmon:Brushes.Firebrick);
-   Text("Log").Text=DateTime.Now.ToString("HH:mm:ss")+"   •   "+(error??"بازبینی قوانین محلی انجام شد. پایش هر ۳۰ ثانیه تا زمان بستن برنامه ادامه دارد.");
+   Text("Log").Text=DateTime.Now.ToString("HH:mm:ss")+"   •   "+(error??"تطبیق محلی انجام شد. تغییر پوشه‌ها و بازبینی ۳۰ ثانیه‌ای پایش می‌شوند.");
    Text("Log").ToolTip=Text("Log").Text;
   }
  }
@@ -205,11 +214,11 @@ partial class App{
   foreach(var name in new[]{"Aurora Studio","Atlas Notes","Orbit Updater","Nimbus Player"}){
    int i=rows.Count;
    var e=new Entry{Name=name,Tree=i!=2,Target=@"C:\Apps\"+name+(i==2?@"\Update.exe":""),Block=i%2==0};
-   e.Known=Enumerable.Range(0,new[]{12,5,1,8}[i]).Select(j=>name+j).ToList();
-   e.Status=e.Block?"قوانین فعال":"بدون محدودیت سپهر";e.Tone=e.Block?"#04796A":"#475C77";rows.Add(e);
+   if(i==0)e.Services.Add("نمونه");if(i==2)e.Folders.Add("نمونه");e.Known=Enumerable.Range(0,new[]{12,5,1,8}[i]).Select(j=>name+j).ToList();
+   e.Status=e.Block?"ثبت محلی":"بدون قانون سپهر";e.Tone=e.Block?"#04796A":"#475C77";rows.Add(e);
   }
   ShowRows();Text("Net").Text="●  متصل";Text("IpTitle").Text="آی‌پی عمومی";Text("Ip").Text="203.0.113.42";Btn("Geo").Content="تهران، ایران";
-  Text("Log").Text="پیش‌نمایش با داده‌های نمونه   •   پایش پوشه‌ها هر ۳۰ ثانیه";
+  Text("Log").Text="پیش‌نمایش با داده‌های نمونه   •   پایش تغییرات پوشه و بازبینی دوره‌ای";
   var v=(FrameworkElement)w.Content;w.Content=null;v.FlowDirection=FlowDirection.RightToLeft;v.FontFamilyValue(w);
   var size=new Size(1140,720);v.Measure(size);v.Arrange(new Rect(size));v.UpdateLayout();w.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));v.UpdateLayout();
   var bmp=new RenderTargetBitmap(1140,720,96,96,PixelFormats.Pbgra32);var dv=new DrawingVisual();
@@ -228,11 +237,3 @@ static class PreviewStyle{
   e.SetValue(System.Windows.Documents.TextElement.ForegroundProperty,w.Foreground);
  }
 }
-
-
-
-
-
-
-
-

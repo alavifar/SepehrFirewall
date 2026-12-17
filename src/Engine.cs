@@ -13,6 +13,9 @@ public class Entry {
  public string Target {get;set;}
  public bool Tree {get;set;}
  public bool Block {get;set;}
+ public List<string> Folders=new List<string>();
+ public List<string> Services=new List<string>();
+ [ScriptIgnore] public string Mode {get{return Folders.Count+Services.Count+Extras.Count==0?"عادی":"پیشرفته";}}
  public List<string> Extras = new List<string>();
  public List<string> Known = new List<string>();
  [ScriptIgnore] public string Status {get;set;}
@@ -20,6 +23,7 @@ public class Entry {
  [ScriptIgnore] public string Kind {get{return Tree?"پوشه و زیرپوشه‌ها":"فایل";}}
  [ScriptIgnore] public int Count {get{return Known.Count;}}
  [ScriptIgnore] public string Warning;
+ [ScriptIgnore] public HashSet<string> Pending=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
  public override string ToString(){return Name+"    —    "+Target;}
 }
 static class Engine {
@@ -50,8 +54,35 @@ static class Engine {
   for(var p=s;p!=null;p=Path.GetDirectoryName(p))if((File.GetAttributes(p)&FileAttributes.ReparsePoint)!=0)throw new Exception("پیوند یا مسیر ارجاعی باید از مسیر واقعی اضافه شود.");
  }
  static bool Executable(string s){return new[]{".exe",".com",".scr"}.Contains(Path.GetExtension(s),CI);}
+ internal static string ServicePath(string id){
+  if(string.IsNullOrWhiteSpace(id)||id.Contains("\\"))throw new Exception("شناسهٔ سرویس نامعتبر است.");
+  using(var k=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\"+id)){
+   if(k==null||((int)k.GetValue("Type",0)&0x30)==0)throw new Exception("سرویس در دسترس نیست.");
+   var p=App.ServiceExe(k.GetValue("ImagePath") as string);
+   if(p==null)throw new Exception("مسیر اجرایی سرویس تشخیص داده نشد.");
+   Guard(p,false);return p;
+  }
+ }
  public static void Scan(Entry e){
-  var files=new HashSet<string>(e.Block?e.Known:new List<string>(),CI);
+  var errors=new List<string>();
+  var combined=new HashSet<string>(e.Block?e.Known:new List<string>(),CI);
+  foreach(string id in e.Services){
+   try{combined.Add(ServicePath(id));}catch(Exception ex){errors.Add(id+" • "+ex.Message);}
+  }
+  foreach(string folder in e.Folders){
+   var extra=new Entry{Tree=true,Target=folder};
+   ScanOne(extra);
+   combined.UnionWith(extra.Known);
+   if(extra.Warning!=null)errors.Add(folder+" • "+extra.Warning);
+  }
+  ScanOne(e);
+  if(e.Warning!=null)errors.Add(e.Warning);
+  combined.UnionWith(e.Known);
+  e.Known=combined.OrderBy(p=>p,CI).ToList();
+  e.Warning=errors.Count==0?null:string.Join("\n",errors);
+ }
+ static void ScanOne(Entry e){
+  var files=new HashSet<string>(CI);
   e.Warning=null;
   foreach(var extra in e.Extras){
    try{Guard(extra,false);files.Add(extra);}
@@ -78,8 +109,8 @@ static class Engine {
     if(files.Count>1000)throw new Exception("بیش از هزار فایل، پوشهٔ کوچک‌تری انتخاب کنید.");
    }
    e.Known=files.OrderBy(x=>x,CI).ToList();
-   if(e.Count==0)e.Warning="فایل اجرایی یافت نشد.";
-  }catch(Exception x){e.Warning=x.Message;if(e.Block){var retained=new HashSet<string>(e.Known,CI);retained.UnionWith(e.Extras.Where(p=>files.Contains(p)));e.Known=retained.ToList();}}
+   if(e.Count==0&&e.Folders.Count+e.Services.Count==0)e.Warning="فایل اجرایی یافت نشد.";
+  }catch(Exception x){e.Warning=x.Message;e.Known=files.Take(1000).ToList();}
  }
  public static List<Entry> Catalog(){
   var map=new Dictionary<string,Entry>(CI);
@@ -110,6 +141,7 @@ static class Engine {
   return map.Values.OrderBy(e=>e.Name).ToList();
  }
  static bool Local(string p){return p.Length>3&&p[1]==':'&&p[2]=='\\'&&new DriveInfo(p.Substring(0,3)).DriveType==DriveType.Fixed;}
+ internal static string RulePrefix{get{return Prefix;}}
  static string Prefix="Sepehr.PFW.1.";
  public static string Id(string path,int direction){
   using(var sha=SHA256.Create())return Prefix+direction+"."+BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(path.ToUpperInvariant()))).Replace("-","");
@@ -131,6 +163,7 @@ static class Engine {
    dynamic policy=Com("FwPolicy2");
    bool enabled=policy.FirewallEnabled[1] && policy.FirewallEnabled[2] && policy.FirewallEnabled[4];
    int n=0;foreach(dynamic r in policy.Rules){string key=r.Name;if(key!=null)n++;}
+   var active=EffectivePolicy.Load(Prefix);Console.Error.WriteLine("Active "+active.Profiles+" rules "+active.Rules.Length+" default "+active.DefaultBlock);
    var choices=new Dictionary<string,string>(CI);var warnings=new List<string>();
    App.Candidates(new Entry(),choices,warnings);
    Console.Error.WriteLine("Services "+choices.Count+" Warnings "+warnings.Count);
@@ -153,7 +186,7 @@ static class Engine {
     string name=r.Name;
     if(name==null||!name.StartsWith(Prefix,StringComparison.Ordinal))continue;
     if(name.Length!=Prefix.Length+66 || !((string)r.Description??"").StartsWith("Sepehr - ",StringComparison.Ordinal))continue;
-    owned.Add(name);
+    if(!owned.Add(name)){issue="قوانین هم‌نام یافت شدند. تطبیق مؤثر را بررسی کنید.";continue;}
     Tuple<string,int> pair;
     if(wanted.TryGetValue(name,out pair)&&Matches(r,pair.Item1,pair.Item2))valid.Add(name);
    }
@@ -176,16 +209,9 @@ static class Engine {
   foreach(var e in rows){
    int covered=e.Known.Count(p=>wanted.ContainsKey(Id(p,2)));
    bool bad=issue!=null||e.Warning!=null||preview;
-   e.Status=preview?"پیش‌نمایش":issue!=null?"تأیید نشد":e.Warning!=null?"بررسی ناقص":e.Block?"قوانین فعال":covered>0?"هم‌پوشانی":"بدون محدودیت سپهر";
+   e.Status=preview?"پیش‌نمایش":issue!=null?"تأیید نشد":e.Warning!=null?"بررسی ناقص":e.Block?"ثبت محلی":covered>0?"هم‌پوشانی":"بدون قانون سپهر";
    e.Tone=bad?"#BA5217":e.Block?"#04796A":covered>0?"#BA5217":"#475C77";
   }
   return issue??(rows.Any(e=>e.Warning!=null)?"برخی مسیرها کامل بررسی نشدند. جزئیات ردیف را ببینید.":null);
  }
 }
-
-
-
-
-
-
-
