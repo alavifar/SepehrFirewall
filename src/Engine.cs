@@ -23,6 +23,7 @@ public class Entry {
  [ScriptIgnore] public string Kind {get{return Tree?"پوشه و زیرپوشه‌ها":"فایل";}}
  [ScriptIgnore] public int Count {get{return Known.Count;}}
  [ScriptIgnore] public string Warning;
+ [ScriptIgnore] public int RestrictedPid;
  [ScriptIgnore] public HashSet<string> Pending=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
  public override string ToString(){return Name+"    —    "+Target;}
 }

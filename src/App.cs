@@ -65,6 +65,7 @@ partial class App{
   rows=Engine.Read();
   MonitorInit();Btn("Verify").Click+=delegate{Verify();};
   Btn("Offline").Click+=delegate{Offline();};
+  Btn("StrictRun").Click+=delegate{RunStrict();};
   Btn("Helpers").Click+=delegate{Helpers();};
   Btn("Apps").Click+=async delegate{
    try{
@@ -90,7 +91,7 @@ partial class App{
   Btn("Details").Click+=delegate{Details();};
   Table.MouseDoubleClick+=delegate{Details();};
   Btn("Refresh").Click+=delegate{next=DateTime.MinValue;Network();Sync(false);};
-  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش هنگام اجرای سپهر با اعلان تغییر پوشه و بازبینی هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
+  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش هنگام اجرای سپهر با اعلان تغییر پوشه و بازبینی هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای محدودیت پیش از شروع، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. این محدودیت روی اجرای جداگانه از بیرون سپهر اعمال نمی‌شود.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
   Btn("Geo").Click+=delegate{
    if(geo)geo=false;
    else geo=Ask("برای دریافت آی‌پی عمومی و موقعیت تقریبی، هر پنج دقیقه در این نشست به ipinfo.io درخواست ارسال شود؟ سرویس آی‌پی خروجی شما را می‌بیند. برای توقف دوباره همین دکمه را بزنید.");
@@ -138,6 +139,7 @@ partial class App{
   var d=new Window{Owner=w,Title=Release.Caption+"  |  "+e.Name,Width=800,Height=480,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=w.FontFamily,FontSize=14};
   var plan=Engine.Plan(rows);
   string info=e.Name+"  •  "+e.Mode+"  •  "+e.Status+"\r\n"+e.Target+"\r\n"+e.Warning+"\r\n";
+  if(e.RestrictedPid!=0)info+="آخرین اجرای سخت‌گیرانه در این نشست • شناسهٔ فرایند "+e.RestrictedPid+" (ممکن است بسته شده باشد)\r\n";
   foreach(var file in e.Pending)info+="فرزند بدون قانون سپهر    "+file+"\r\n";
   foreach(var f in e.Folders)info+="پوشهٔ همراه    "+f+"\r\n";
   foreach(var id in e.Services)info+="سرویس    "+id+"\r\n";

@@ -56,6 +56,18 @@ static class Tests {
    var wanted=Engine.Plan(rows);
    var effective=new EffectivePolicy{Profiles=true,Rules=wanted.Select(pair=>new EffectiveRule{OK=true,Id=pair.Key,Path=pair.Value.Item1,Direction=pair.Value.Item2==1?"Inbound":"Outbound"}).ToArray()};
    Check(effective.Compare(wanted).Count==0);
+   App.RequireReady(one,a,effective,wanted);
+   Check(App.AllowedTarget(one,b)&&App.AllowedTarget(two,a)&&!App.AllowedTarget(two,b));
+   Check(!App.AllowedTarget(one,root+"more\\file.exe")&&!App.AllowedTarget(one,Path.Combine(root,@"..\other.exe")));
+   Check(!App.AllowedTarget(new Entry{Target=a},a));
+   Check(Strict.Profile(a)==Strict.Profile(a.ToUpperInvariant())&&Strict.Profile(a)!=Strict.Profile(b));
+   effective.Profiles=false;
+   bool stopped=false;
+   try{App.RequireReady(one,a,effective,wanted);}catch{stopped=true;}
+   Check(stopped);effective.Profiles=true;
+   one.Pending.Add(c);stopped=false;
+   try{App.RequireReady(one,a,effective,wanted);}catch{stopped=true;}
+   Check(stopped);one.Pending.Clear();
    effective.Rules[0].OK=false;
    effective.Rules[1].Path=c;
    effective.Rules[2].Id="unknown";

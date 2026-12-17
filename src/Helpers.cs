@@ -189,10 +189,20 @@ partial class App {
    };
    var ok=new Button{Content="ذخیرهٔ پیوست‌ها",Style=(Style)w.Resources[typeof(Button)],Background=Paint("Soft"),Foreground=Paint("Ink")};
    ok.Click+=delegate{d.DialogResult=true;};
+   bool launch=false;
+   var strict=new Button{Content="اجرای سخت‌گیرانه",Style=(Style)w.Resources[typeof(Button)],Background=Paint("Soft"),Foreground=Paint("Ink"),IsEnabled=row.Block,ToolTip="پس از ذخیرهٔ پیوست‌ها و قطع ردیف استفاده کنید"};
+   strict.Click+=delegate{
+    var selected=checks.Where(c=>c.IsChecked==true).Select(c=>(string)c.Tag);
+    if(!new HashSet<string>(selected,Engine.CI).SetEquals(options.Keys.Where(k=>current(k)))){
+     MessageBox.Show(d,"ابتدا تغییرات پیوست‌ها را ذخیره کنید.",Release.Caption);return;
+    }
+    launch=true;d.DialogResult=false;
+   };
+   buttons.Children.Add(strict);
    buttons.Children.Add(folder);buttons.Children.Add(manual);buttons.Children.Add(ok);
    foreach(var el in new FrameworkElement[]{note,filter,search,buttons}){DockPanel.SetDock(el,el==buttons?Dock.Bottom:Dock.Top);panel.Children.Add(el);}
    panel.Children.Add(scroll);d.Content=panel;
-   if(d.ShowDialog()!=true)return;
+   if(d.ShowDialog()!=true){if(launch)System.Threading.SynchronizationContext.Current.Post(delegate{RunStrict();},null);return;}
    var nextFiles=checks.Where(c=>c.IsChecked==true).Select(c=>(string)c.Tag).ToList();
    if(row.Block&&!Ask("قوانین قطع همین حالا به فایل‌های همراه اعمال می‌شوند. ادامه می‌دهید؟\n"+string.Join("\n",checks.Where(c=>c.IsChecked==true).Select(c=>c.Content.ToString()))))return;
    row.Services=nextFiles.Where(k=>k.StartsWith("svc:")).Select(k=>k.Substring(4)).ToList();
