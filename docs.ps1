@@ -1,7 +1,8 @@
 ﻿$ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
+. "$PSScriptRoot\version.ps1"
 $head=@"
-<!doctype html><html lang="fa" dir="rtl" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سپهر | تیک لب</title>
+<!doctype html><html lang="fa" dir="rtl" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سپهر $faVersion | تیک لب</title>
 <style>
 :root{color-scheme:dark;--bg:#08131f;--card:#102131;--ink:#e1eafa;--accent:#56dfcd;--line:#294256}
 :root[data-theme=light]{color-scheme:light;--bg:#edf3f8;--card:white;--ink:#173550;--accent:#006d65;--line:#c6d6df}
@@ -24,6 +25,19 @@ media.addEventListener('change',update);update();
 foreach($file in 'README','AGENTS','PROJECT_LOG'){
  if(Test-Path "$file.md"){
   $content=Get-Content "$file.md" -Encoding UTF8 -Raw
+  $content=$content.TrimEnd()
+  $content=$content -replace '<p data-version="sepehr">.*?</p>\s*',''
+  $content=$content -replace '</h1>\s*','</h1>'
+  $heading='<p data-version="sepehr"><strong>سپهر • نسخهٔ '+$faVersion+'</strong></p>'
+  $content=$content.Replace('</h1>',"</h1>"+[Environment]::NewLine+$heading+[Environment]::NewLine)
+  if($file -eq 'README'){
+   $content=$content -replace '/download/v\d+\.\d+\.\d+/',"/download/v$version/"
+   $content=$content -replace 'Sepehr(?:-v\d+\.\d+\.\d+)?\.exe',"$baseName.exe"
+   $content=$content -replace 'Sepehr(?:-v\d+\.\d+\.\d+)?\.zip',"$baseName.zip"
+   $content=$content -replace 'SepehrProbe(?:-v\d+\.\d+\.\d+)?\.exe',"SepehrProbe-v$version.exe"
+   $content=$content -replace 'Guide(?:-v\d+\.\d+\.\d+)?\.html',"Guide-v$version.html"
+  }
+  $content|Set-Content "$file.md" -Encoding UTF8
   $name=if($file -eq 'README'){'Guide'}else{$file}
   ($head+$content+'</main></body></html>')|Set-Content "$name.html" -Encoding UTF8
  }

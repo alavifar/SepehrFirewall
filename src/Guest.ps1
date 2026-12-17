@@ -26,5 +26,5 @@ try{
     $start.UseShellExecute=$false
     [Diagnostics.Process]::Start($start) | Out-Null
 }catch{
-    [System.Windows.MessageBox]::Show("اجرا در محیط جدا متوقف شد. فایل را روی سیستم اصلی اجرا نکنید."+[Environment]::NewLine+$_.Exception.Message,'سپهر') | Out-Null
+    [System.Windows.MessageBox]::Show("اجرا در محیط جدا متوقف شد. فایل را روی سیستم اصلی اجرا نکنید."+[Environment]::NewLine+$_.Exception.Message,'__CAPTION__') | Out-Null
 }

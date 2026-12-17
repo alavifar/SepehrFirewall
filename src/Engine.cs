@@ -167,7 +167,7 @@ static class Engine {
    var choices=new Dictionary<string,string>(CI);var warnings=new List<string>();
    App.Candidates(new Entry(),choices,warnings);
    Console.Error.WriteLine("Services "+choices.Count+" Warnings "+warnings.Count);
-   dynamic test=Com("FWRule");test.Description="Sepehr - SepehrProbe.exe";test.Name="Sepehr check";test.ApplicationName=Self;test.Protocol=256;test.Direction=2;test.Profiles=Int32.MaxValue;test.Action=0;test.Enabled=true;
+   dynamic test=Com("FWRule");test.Description="Sepehr - "+Release.Probe;test.Name="Sepehr check";test.ApplicationName=Self;test.Protocol=256;test.Direction=2;test.Profiles=Int32.MaxValue;test.Action=0;test.Enabled=true;
    Console.Error.WriteLine("Profiles "+enabled+" Rules "+n+" Catalog "+Catalog().Count+" Match "+Matches(test,Self,2)+" Addresses "+test.LocalAddresses+" "+test.RemoteAddresses+" Interfaces "+test.InterfaceTypes);
  }
  public static string Sync(List<Entry> rows,bool preview,bool integration=false){
@@ -195,7 +195,7 @@ static class Engine {
     var path=kv.Value.Item1;int d=kv.Value.Item2;
     try{
      if(owned.Contains(kv.Key))rules.Remove(kv.Key);
-     dynamic r=Com("FWRule");r.Name=kv.Key;r.Description="Sepehr - "+Path.GetFileName(path);
+     dynamic r=Com("FWRule");r.Name=kv.Key;r.Description="Sepehr - v"+Release.Number+" - "+Path.GetFileName(path);
      r.ApplicationName=path;r.Protocol=256;r.Direction=d;r.Profiles=Int32.MaxValue;r.Action=0;r.Enabled=true;
      rules.Add(r);
      if(!Matches(rules.Item(kv.Key),path,d))throw new Exception("مشخصات قانون با درخواست یکسان نیست.");

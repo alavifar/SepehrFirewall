@@ -29,7 +29,7 @@ partial class App{
   };
  }
  MessageBoxResult Prompt(string message,bool confirm,bool cancel){
-  var d=new Window{Title="سپهر",Owner=w,Icon=w.Icon,WindowStartupLocation=WindowStartupLocation.CenterOwner,Width=565,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,FlowDirection=FlowDirection.RightToLeft,FontFamily=w.FontFamily,FontSize=17,Background=Paint("Card"),Foreground=Paint("Ink")};
+  var d=new Window{Title=Release.Caption,Owner=w,Icon=w.Icon,WindowStartupLocation=WindowStartupLocation.CenterOwner,Width=565,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,FlowDirection=FlowDirection.RightToLeft,FontFamily=w.FontFamily,FontSize=17,Background=Paint("Card"),Foreground=Paint("Ink")};
   var panel=new StackPanel{Margin=new Thickness(24)};
   var body=new TextBlock{Text=message,TextWrapping=TextWrapping.Wrap,LineHeight=28};
   panel.Children.Add(new ScrollViewer{Content=body,MaxHeight=390,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
@@ -42,4 +42,3 @@ partial class App{
   panel.Children.Add(buttons);d.Content=panel;d.ShowDialog();return answer;
  }
 }
-

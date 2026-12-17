@@ -10,7 +10,7 @@ using Microsoft.Win32;
 partial class App {
  static string GuestScript(string file){
   using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("Guest.ps1")))
-   return reader.ReadToEnd().Replace("__FILENAME__",Convert.ToBase64String(Encoding.Unicode.GetBytes(file)));
+   return reader.ReadToEnd().Replace("__CAPTION__",Release.Caption).Replace("__FILENAME__",Convert.ToBase64String(Encoding.Unicode.GetBytes(file)));
  }
  internal static XElement SandboxConfig(string path){
   string script=GuestScript(Path.GetFileName(path));
@@ -31,7 +31,7 @@ partial class App {
     return;
    }
    var selected=Table.SelectedItem as Entry;
-   var picker=new OpenFileDialog{Title="انتخاب فایل اجرایی یا نصب‌کننده از پوشهٔ اختصاصی",Filter="برنامهٔ ویندوز|*.exe",CheckFileExists=true};
+   var picker=new OpenFileDialog{Title=Release.Caption+" • انتخاب فایل اجرایی یا نصب‌کننده از پوشهٔ اختصاصی",Filter="برنامهٔ ویندوز|*.exe",CheckFileExists=true};
    if(selected!=null){
     picker.InitialDirectory=selected.Tree?selected.Target:Path.GetDirectoryName(selected.Target);
     if(!selected.Tree)picker.FileName=selected.Target;

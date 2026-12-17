@@ -18,9 +18,9 @@ using System.Net.Sockets;
 using System.Threading;
 using System.ServiceProcess;
 using Forms=System.Windows.Forms;
-[assembly:AssemblyTitle("Sepehr Firewall")]
+
 [assembly:AssemblyCompany("Tick Lab")]
-[assembly:AssemblyVersion("0.3.0.0")]
+
 partial class App{
  Window w; List<Entry> rows; bool busy,geo,fetching; DateTime next;
  DispatcherTimer tick=new DispatcherTimer{Interval=TimeSpan.FromSeconds(30)};
@@ -40,17 +40,18 @@ partial class App{
    }
    bool first;
    using(var gate=new Mutex(true,@"Global\Sepehr.PFW.1"+(demo?".Demo":""),out first)){
-    if(!first){MessageBox.Show("سپهر در حال اجراست.");return 1;}
+    if(!first){MessageBox.Show("یک نسخه از سپهر در حال اجراست.",Release.Caption);return 1;}
     var application=new Application();
     var app=new App();app.Init(demo);
     if(demo){app.Render();return 0;}
     application.Run(app.w);
    }
    return 0;
-  }catch(Exception ex){if(args.Length>0)Console.Error.WriteLine(ex);else MessageBox.Show("اجرای سپهر ممکن نشد.\n"+ex.Message);return 1;}
+  }catch(Exception ex){if(args.Length>0)Console.Error.WriteLine(ex);else MessageBox.Show("اجرای سپهر ممکن نشد.\n"+ex.Message,Release.Caption);return 1;}
  }
  void Init(bool demo){
   using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))w=(Window)XamlReader.Load(stream);
+  w.Title=Release.Caption+"  |  دیوارهٔ آتش شخصی";Text("ProductTitle").Text=Release.Caption;
   var logo=new BitmapImage();
   using(var img=Assembly.GetExecutingAssembly().GetManifestResourceStream("TickLab.png")){
    logo.BeginInit();logo.CacheOption=BitmapCacheOption.OnLoad;logo.StreamSource=img;logo.EndInit();logo.Freeze();
@@ -77,7 +78,7 @@ partial class App{
    }catch(Exception x){Say(x.Message);}finally{Btn("Apps").IsEnabled=true;}
   };
   Btn("Folder").Click+=delegate{
-   using(var d=new Forms.FolderBrowserDialog{Description="پوشهٔ اختصاصی برنامه را انتخاب کنید",ShowNewFolderButton=false})
+   using(var d=new Forms.FolderBrowserDialog{Description=Release.Caption+" • پوشهٔ اختصاصی برنامه را انتخاب کنید",ShowNewFolderButton=false})
    if(d.ShowDialog()==Forms.DialogResult.OK)Add(Path.GetFileName(d.SelectedPath),d.SelectedPath,true);
   };
   Btn("FileBtn").Click+=delegate{BrowseFile(null);};
@@ -99,7 +100,7 @@ partial class App{
   w.Loaded+=delegate{Network();Sync(false);tick.Tick+=delegate{if(busy||!w.IsEnabled)return;if(mode==2)ApplyTheme();Network();Sync(false);};tick.Start();};
  }
  void BrowseFile(string title){
-  var d=new Microsoft.Win32.OpenFileDialog{Filter="فایل اجرایی|*.exe;*.com;*.scr",CheckFileExists=true};
+  var d=new Microsoft.Win32.OpenFileDialog{Title=Release.Caption+" • انتخاب فایل",Filter="فایل اجرایی|*.exe;*.com;*.scr",CheckFileExists=true};
   if(d.ShowDialog(w)==true)FileChoice(title??Path.GetFileNameWithoutExtension(d.FileName),d.FileName);
  }
  void FileChoice(string name,string path){
@@ -108,7 +109,7 @@ partial class App{
   if(res==MessageBoxResult.No)Add(name,path,false);
  }
  Entry Pick(List<Entry> list){
-  var dialog=new Window{Owner=w,Title="برنامه‌های نصب‌شده و در حال اجرا",Width=790,Height=540,WindowStartupLocation=WindowStartupLocation.CenterOwner,FlowDirection=FlowDirection.RightToLeft,FontFamily=w.FontFamily,FontSize=15,Background=w.Background};
+  var dialog=new Window{Owner=w,Title=Release.Caption+"  |  برنامه‌های نصب‌شده و در حال اجرا",Width=790,Height=540,WindowStartupLocation=WindowStartupLocation.CenterOwner,FlowDirection=FlowDirection.RightToLeft,FontFamily=w.FontFamily,FontSize=15,Background=w.Background};
   var layout=new DockPanel{Margin=new Thickness(18)};
   var search=new TextBox{Background=Paint("Card"),Foreground=Paint("Ink"),Padding=new Thickness(10),Margin=new Thickness(0,8,0,10)};
   var box=new ListBox{Background=Paint("Card"),Foreground=Paint("Ink"),ItemsSource=list,Padding=new Thickness(6)};
@@ -134,7 +135,7 @@ partial class App{
  }
  void Details(){
   var e=Table.SelectedItem as Entry;if(e==null){Say("ابتدا یک ردیف را انتخاب کنید.");return;}
-  var d=new Window{Owner=w,Title=e.Name,Width=800,Height=480,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=w.FontFamily,FontSize=14};
+  var d=new Window{Owner=w,Title=Release.Caption+"  |  "+e.Name,Width=800,Height=480,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=w.FontFamily,FontSize=14};
   var plan=Engine.Plan(rows);
   string info=e.Name+"  •  "+e.Mode+"  •  "+e.Status+"\r\n"+e.Target+"\r\n"+e.Warning+"\r\n";
   foreach(var file in e.Pending)info+="فرزند بدون قانون سپهر    "+file+"\r\n";

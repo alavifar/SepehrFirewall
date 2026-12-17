@@ -12,14 +12,14 @@ static class Tests {
  }
  public static int Integration(){
   if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))return 10;
-  if(Path.GetFileName(Engine.Self)!="SepehrProbe.exe")return 11;
+  if(Path.GetFileName(Engine.Self)!=Release.Probe)return 11;
   Engine.SetTestNamespace();
   var dir=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(dir);
   var e=new Entry{Target=dir,Tree=true,Block=true};
   e.Extras.Add(Engine.Self);
   var items=new List<Entry>{e};
-  Engine.Self=Path.Combine(Path.GetDirectoryName(Engine.Self),"Sepehr.exe");
+  Engine.Self=Path.Combine(Path.GetDirectoryName(Engine.Self),Release.FileName);
   int result=0;
   try{
    if(Probe()!=0&&Probe()!=0)return 12;

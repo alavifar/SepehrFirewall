@@ -121,7 +121,7 @@ partial class App {
   busy=true;tick.Stop();Get<Grid>("PanelBody").IsEnabled=false;
   try{
    await System.Threading.Tasks.Task.Run(()=>Candidates(row,options,warnings));
-   var d=new Window{Title="حالت پیشرفته • "+row.Name,Owner=w,Icon=w.Icon,Width=940,Height=630,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=w.FontFamily,FontSize=16,FlowDirection=FlowDirection.RightToLeft,Background=Paint("CanvasBg"),Foreground=Paint("Ink")};
+   var d=new Window{Title=Release.Caption+"  |  حالت پیشرفته • "+row.Name,Owner=w,Icon=w.Icon,Width=940,Height=630,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=w.FontFamily,FontSize=16,FlowDirection=FlowDirection.RightToLeft,Background=Paint("CanvasBg"),Foreground=Paint("Ink")};
    var panel=new DockPanel{Margin=new Thickness(20)};
    var note=new TextBlock{Text="با کادر زیر نام یا مسیر را جست‌وجو کنید و فقط موارد مرتبط را علامت بزنید. انتخاب سرویس، مسیر کنونی و تغییرات بعدی فایل آن را پوشش می‌دهد. همهٔ استفاده‌کنندگان فایل مشترک محدود می‌شوند. برای جداکردن پیوست، ابتدا رفع قطع کنید. "+string.Join(" ",warnings),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)};
    var search=new TextBox{Background=Paint("Card"),Foreground=Paint("Ink"),Padding=new Thickness(9),Margin=new Thickness(0,0,0,10),ToolTip="جست‌وجو در نام سرویس یا مسیر"};
@@ -162,7 +162,7 @@ partial class App {
    refresh();
    var folder=new Button{Content="پوشهٔ همراه",Style=(Style)w.Resources[typeof(Button)],Background=Paint("Soft"),Foreground=Paint("Ink")};
    folder.Click+=delegate{
-    using(var f=new System.Windows.Forms.FolderBrowserDialog{Description="پوشهٔ اختصاصی همراه را انتخاب کنید",ShowNewFolderButton=false}){
+    using(var f=new System.Windows.Forms.FolderBrowserDialog{Description=Release.Caption+" • پوشهٔ اختصاصی همراه را انتخاب کنید",ShowNewFolderButton=false}){
      if(f.ShowDialog()!=System.Windows.Forms.DialogResult.OK)return;
      try{
       var path=f.SelectedPath;
@@ -172,19 +172,19 @@ partial class App {
       var existing=checks.FirstOrDefault(c=>Engine.CI.Equals(c.Tag,key));
       if(existing!=null)existing.IsChecked=true;else append(key,"پوشهٔ همراه",true);
       category="";search.Text="";refresh();scroll.ScrollToEnd();
-     }catch(Exception ex){MessageBox.Show(d,ex.Message);}
+     }catch(Exception ex){MessageBox.Show(d,ex.Message,Release.Caption);}
     }
    };
    var manual=new Button{Content="افزودن فایل دیگر",Style=(Style)w.Resources[typeof(Button)],Background=Paint("Soft"),Foreground=Paint("Ink")};
    manual.Click+=delegate{
-    var f=new OpenFileDialog{Filter="فایل اجرایی|*.exe;*.com;*.scr",Multiselect=true};
+    var f=new OpenFileDialog{Title=Release.Caption+" • فایل‌های همراه",Filter="فایل اجرایی|*.exe;*.com;*.scr",Multiselect=true};
     if(f.ShowDialog(d)!=true)return;
     category="";search.Text="";
     foreach(var p in f.FileNames)try{
      Engine.Guard(p,false);
      var existing=checks.FirstOrDefault(c=>Engine.CI.Equals(c.Tag,p));
      if(existing==null)append(p,"انتخاب دستی",true);else existing.IsChecked=true;
-    }catch(Exception ex){MessageBox.Show(d,ex.Message);}
+    }catch(Exception ex){MessageBox.Show(d,ex.Message,Release.Caption);}
     refresh();scroll.ScrollToEnd();
    };
    var ok=new Button{Content="ذخیرهٔ پیوست‌ها",Style=(Style)w.Resources[typeof(Button)],Background=Paint("Soft"),Foreground=Paint("Ink")};
