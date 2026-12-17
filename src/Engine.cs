@@ -26,6 +26,7 @@ public class Entry {
  [ScriptIgnore] public int Count {get{return Known.Count;}}
  [ScriptIgnore] public string Warning;
  [ScriptIgnore] public int RestrictedPid;
+ public List<string> Unresolved=new List<string>();
  [ScriptIgnore] public HashSet<string> Pending=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
  public override string ToString(){return Name+"    —    "+Target;}
 }
@@ -34,7 +35,9 @@ static class Engine {
  public static JavaScriptSerializer Json(){return new JavaScriptSerializer{MaxJsonLength=8000000};}
  public static List<Entry> Read(){
   using(var k=Registry.LocalMachine.OpenSubKey(Key)){
-   return k==null?new List<Entry>():Json().Deserialize<List<Entry>>((string)k.GetValue("List","[]"));
+   var items=k==null?new List<Entry>():Json().Deserialize<List<Entry>>((string)k.GetValue("List","[]"));
+   foreach(var item in items)item.Pending.UnionWith(item.Unresolved);
+   return items;
   }
  }
  public static void Save(List<Entry> rows){

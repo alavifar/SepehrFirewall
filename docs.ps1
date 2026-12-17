@@ -22,7 +22,7 @@ document.querySelectorAll('button').forEach(b=>b.onclick=()=>{mode=b.dataset.mod
 media.addEventListener('change',update);update();
 </script><main>
 "@
-foreach($file in 'README','AGENTS','PROJECT_LOG'){
+foreach($file in 'README','AGENTS','PROJECT_LOG','Share'){
  if(Test-Path "$file.md"){
   $content=Get-Content "$file.md" -Encoding UTF8 -Raw
   $content=$content.TrimEnd()
@@ -39,6 +39,10 @@ foreach($file in 'README','AGENTS','PROJECT_LOG'){
   }
   $content|Set-Content "$file.md" -Encoding UTF8
   $name=if($file -eq 'README'){'Guide'}else{$file}
+  if($file -eq 'Share'){
+   $name="Share-v$version"
+   $content=$content.Replace('src/TickLab.png','data:image/png;base64,'+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PSScriptRoot/src/TickLab.png")))
+  }
   ($head+$content+'</main></body></html>')|Set-Content "$name.html" -Encoding UTF8
  }
 }

@@ -35,18 +35,12 @@ partial class App{
    }
    if(!AllowedTarget(row,path))throw new Exception("فقط فایل اجرایی اصلی یا فایلی داخل پوشهٔ اصلی همین ردیف مجاز است.");
    Engine.Guard(path,false);
-   if(!Ask("اجرای سخت‌گیرانه روی ویندوز اصلی\n\n"+path+"\n\nقبل از شروع، دسترسی مستقیم شبکه و ایجاد فرزند مستقیم محدود می‌شود. برنامهٔ چندفرایندی ممکن است کار نکند. اجرای عادی جایگزین نمی‌شود.\n\nاین محدودیت فقط برای اجرای همین دکمه است. میان‌بر عادی، سرویس‌های مستقل و ارتباط از طریق برنامه‌های دیگر مشمول این محفظه نیستند. اگر جداسازی کامل لازم دارید از محیط ایزولهٔ بدون شبکه استفاده کنید.\n\nادامه می‌دهید؟"))return;
+   if(!Ask("اجرای سخت‌گیرانه روی ویندوز اصلی\n\n"+path+"\n\nقبل از شروع، دسترسی مستقیم شبکه و ایجاد فرزند مستقیم محدود می‌شود. برنامهٔ چندفرایندی ممکن است کار نکند. اجرای عادی جایگزین نمی‌شود.\n\nمحفظه فقط با این دکمه یا میان‌بر محفظه فعال است. میان‌بر عادی، سرویس‌های مستقل و ارتباط از طریق برنامه‌های دیگر مشمول این محفظه نیستند. اگر جداسازی کامل لازم دارید از محیط ایزولهٔ بدون شبکه استفاده کنید.\n\nادامه می‌دهید؟"))return;
    Text("Log").Text="در حال بررسی مسیرها، قوانین مؤثر و محدودیت‌های پیش از اجرای برنامه…";
    int pid=await Task.Run(()=>{
     string err=Engine.Sync(rows,false);
     if(err!=null&&row.Status!="ثبت محلی"&&row.Status!="قطع و منع فرزند")throw new Exception(err);
-    var policy=EffectivePolicy.Load(Engine.RulePrefix);
-    RequireReady(row,path,policy,Engine.Plan(rows));
-    var known=new HashSet<string>(row.Known,Engine.CI);
-    var running=Snapshot().Values.FirstOrDefault(p=>p.Item2!=null&&known.Contains(p.Item2));
-    if(running!=null)throw new Exception("یک نمونه یا همراه شناخته‌شده هنوز اجراست. ابتدا آن را ببندید.\n"+running.Item2);
-    Engine.Guard(path,false);
-    return Strict.Run(path,false);
+    return LaunchChecked(rows,row,path);
    });
    row.RestrictedPid=pid;
    Text("Log").Foreground=Paint("Link");Text("Log").Text="اجرای سخت‌گیرانه آغاز شد. شناسهٔ فرایند "+pid+"  •  محدودیت فقط برای همین اجراست.";
@@ -55,5 +49,15 @@ partial class App{
    Text("Log").Text="اجرای سخت‌گیرانه ادامه نیافت. اجرای عادی انجام نشد.";
    Say(Text("Log").Text+"\n\n"+ex.Message);
   }finally{busy=false;Get<Grid>("PanelBody").IsEnabled=true;ShowRows();tick.Start();}
+ }
+ static int LaunchChecked(List<Entry> rows,Entry row,string path,string saved=null){
+    var policy=EffectivePolicy.Load(Engine.RulePrefix);
+    RequireReady(row,path,policy,Engine.Plan(rows));
+    var known=new HashSet<string>(row.Known,Engine.CI);
+    var running=Snapshot().Values.FirstOrDefault(p=>p.Item2!=null&&known.Contains(p.Item2));
+    if(running!=null)throw new Exception("یک نمونه یا همراه شناخته‌شده هنوز اجراست. ابتدا آن را ببندید.\n"+running.Item2);
+    Engine.Guard(path,false);
+    if(saved!=null&&saved!=Engine.Json().Serialize(Engine.Read()))throw new Exception("تنظیمات تغییر کرده است.");
+    return Strict.Run(path,false);
  }
 }

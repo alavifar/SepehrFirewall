@@ -199,9 +199,21 @@ partial class App {
     }
     launch=true;d.DialogResult=false;
    };
+   var links=new WrapPanel{Margin=new Thickness(0,0,0,9)};
+   foreach(bool login in new[]{false,true}){
+    var link=new Button{Content=login?"محفظه در آغاز ویندوز":"میان‌بر محفظه روی دسکتاپ",Style=(Style)w.Resources[typeof(Button)],Background=Paint("Hint"),Foreground=Paint("Link"),IsEnabled=row.Block&&row.AutoStrict};
+    link.Click+=delegate{
+     if(auto.IsChecked!=true||!new HashSet<string>(checks.Where(c=>c.IsChecked==true).Select(c=>(string)c.Tag),Engine.CI).SetEquals(options.Keys.Where(k=>current(k)))){
+      MessageBox.Show(d,"ابتدا تنظیمات را ذخیره کنید.",Release.Caption);return;
+     }
+     MakeLink(d,row,login);
+    };
+    links.Children.Add(link);
+   }
+   links.Children.Add(new TextBlock{Text="پس از ذخیره و قطع فعال می‌شود. میان‌بر عادی محفظه ندارد.",VerticalAlignment=VerticalAlignment.Center,Foreground=Paint("Muted")});
    buttons.Children.Add(strict);
    buttons.Children.Add(folder);buttons.Children.Add(manual);buttons.Children.Add(ok);
-   foreach(var el in new FrameworkElement[]{note,auto,filter,search,buttons}){DockPanel.SetDock(el,el==buttons?Dock.Bottom:Dock.Top);panel.Children.Add(el);}
+   foreach(var el in new FrameworkElement[]{note,auto,links,filter,search,buttons}){DockPanel.SetDock(el,el==buttons?Dock.Bottom:Dock.Top);panel.Children.Add(el);}
    panel.Children.Add(scroll);d.Content=panel;
    if(d.ShowDialog()!=true){if(launch)System.Threading.SynchronizationContext.Current.Post(delegate{RunStrict();},null);return;}
    var nextFiles=checks.Where(c=>c.IsChecked==true).Select(c=>(string)c.Tag).ToList();

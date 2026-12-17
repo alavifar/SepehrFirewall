@@ -46,6 +46,15 @@ static class Tests {
    var one=new Entry{Target=root,Tree=true,Block=true};var two=new Entry{Target=a,Block=true};
    var rows=new List<Entry>{one,two};Engine.Sync(rows,true);
    Check(one.Count==2&&two.Count==1&&Engine.Plan(rows).Count==4);
+   string linked;
+   var linkId=App.LinkKey(one,a);
+   Check(App.ResolveLink(rows,linkId,out linked)==null);
+   one.AutoStrict=true;
+   Check(App.ResolveLink(rows,linkId,out linked)==one&&linked==a);
+   Check(App.ResolveLink(rows,App.LinkKey(one,c),out linked)==null);
+   Check(App.ResolveLink(rows,App.LinkKey(two,a),out linked)==null);
+   one.Block=false;Check(App.ResolveLink(rows,linkId,out linked)==null);
+   one.Block=true;one.AutoStrict=false;
    var fake=new Dictionary<uint,Tuple<uint,string,string>>{
     {1,Tuple.Create(0u,a,"10")},{2,Tuple.Create(1u,b,"12")},{3,Tuple.Create(2u,c,"14")},{4,Tuple.Create(1u,d,"01")}};
    Check(new HashSet<string>(App.ChildPaths(fake,new[]{a})).SetEquals(new[]{b,c}));

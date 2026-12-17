@@ -32,6 +32,7 @@ partial class App{
  bool Ask(string s){return Prompt(s,true,false)==MessageBoxResult.Yes;}
  [STAThread] public static int Main(string[] args){
   try{
+   if(args.Length>0&&args[0]=="--strict")return FromLink(args);
    if(args.Contains("--startup-test")){new Application();var startup=new App();startup.Init(false);startup.ShowRows();return 0;}
    if(args.Contains("--addresses")){var all=Addresses();var best=BestRoute();Console.Error.WriteLine("LAN="+LocalAddress(all,best)+" Route="+all.FirstOrDefault(a=>a.Index==best));return 0;}
    if(args.Contains("--probe"))return Tests.Probe();if(args.Contains("--test")){Tests.Run();return 0;}
@@ -44,24 +45,24 @@ partial class App{
     if(!first){MessageBox.Show("یک نسخه از سپهر در حال اجراست.",Release.Caption);return 1;}
     var application=new Application();
     var app=new App();app.Init(demo);
-    if(demo){app.Render();return 0;}
+    if(demo){if(args.Contains("--light")){app.mode=1;app.ApplyTheme();}app.Render();return 0;}
     application.Run(app.w);
    }
    return 0;
   }catch(Exception ex){if(args.Length>0)Console.Error.WriteLine(ex);else MessageBox.Show("اجرای سپهر ممکن نشد.\n"+ex.Message,Release.Caption);return 1;}
  }
+ BitmapImage logo;
  void Init(bool demo){
   using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))w=(Window)XamlReader.Load(stream);
   w.Title=Release.Caption+"  |  دیوارهٔ آتش شخصی";Text("ProductTitle").Text=Release.Caption;
-  var logo=new BitmapImage();
+  logo=new BitmapImage();
   using(var img=Assembly.GetExecutingAssembly().GetManifestResourceStream("TickLab.png")){
    logo.BeginInit();logo.CacheOption=BitmapCacheOption.OnLoad;logo.StreamSource=img;logo.EndInit();logo.Freeze();
   }
-  Get<Image>("Brand").Source=logo;using(var ico=Assembly.GetExecutingAssembly().GetManifestResourceStream("Sepehr.ico")){
+  using(var ico=Assembly.GetExecutingAssembly().GetManifestResourceStream("Sepehr.ico")){
    var frames=new IconBitmapDecoder(ico,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad).Frames;
    w.Icon=frames.First(f=>f.PixelWidth==32);
   }
-  Get<System.Windows.Documents.Hyperlink>("Telegram").Click+=delegate{try{Process.Start(new ProcessStartInfo("https://t.me/ShrAlavifar"){UseShellExecute=true});}catch{Say("پیوند تلگرام باز نشد.");}};
   ThemeInit(demo);if(demo)return;
   rows=Engine.Read();
   MonitorInit();Btn("Verify").Click+=delegate{Verify();};
@@ -92,7 +93,7 @@ partial class App{
   Btn("Details").Click+=delegate{Details();};
   Table.MouseDoubleClick+=delegate{Details();};
   Btn("Refresh").Click+=delegate{next=DateTime.MinValue;Network();Sync(false);};
-  Btn("Help").Click+=delegate{Say("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش هنگام اجرای سپهر با اعلان تغییر پوشه و بازبینی هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای منع فرزند از همهٔ میان‌برها، حفاظت خودکار را در حالت پیشرفته ذخیره کنید و پیش از اجرای مجدد تطبیق را بزنید. برای محفظهٔ جداگانه، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. این محدودیت روی اجرای جداگانه از بیرون سپهر اعمال نمی‌شود.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.");};
+  Btn("Help").Click+=delegate{Prompt("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش هنگام اجرای سپهر با اعلان تغییر پوشه و بازبینی هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای منع فرزند از همهٔ میان‌برها، حفاظت خودکار را در حالت پیشرفته ذخیره کنید و پیش از اجرای مجدد تطبیق را بزنید. برای محفظهٔ جداگانه، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. در حالت پیشرفته می‌توانید برای دسکتاپ یا آغاز ویندوز میان‌بر محفظه بسازید. اجرای مستقیم و میان‌برهای عادی محفظه ندارند.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.",false,false,true);};
   Btn("Geo").Click+=delegate{
    if(geo)geo=false;
    else geo=Ask("برای دریافت آی‌پی عمومی و موقعیت تقریبی، هر پنج دقیقه در این نشست به ipinfo.io درخواست ارسال شود؟ سرویس آی‌پی خروجی شما را می‌بیند. برای توقف دوباره همین دکمه را بزنید.");
@@ -176,6 +177,11 @@ partial class App{
     using(var svc=new ServiceController("MpsSvc"))if(svc.Status!=ServiceControllerStatus.Running)throw new Exception("سرویس دیوارهٔ آتش اجرا نیست.");
     var local=Engine.Sync(rows,false);
     var pending=Discover(rows);
+    bool changed=false;
+    foreach(var r in rows)if(!r.Pending.SetEquals(r.Unresolved)){
+     r.Unresolved=r.Pending.OrderBy(file=>file,Engine.CI).ToList();changed=true;
+    }
+    if(changed)Engine.Save(rows);
     return local??pending??(watching?null:"پایش فوری بعضی پوشه‌ها فعال نیست. بازبینی دوره‌ای ادامه دارد.");
    });
   }catch(Exception ex){
@@ -184,7 +190,7 @@ partial class App{
    foreach(var e in rows){e.Status="تأیید نشد";e.Tone="#BA5217";}
   }finally{
    ShowRows();busy=false;Get<Grid>("PanelBody").IsEnabled=true;
-   Text("Log").Foreground=error==null?(dark?Brushes.Aquamarine:Brushes.Teal):(dark?Brushes.Salmon:Brushes.Firebrick);
+   Text("Log").SetResourceReference(TextBlock.ForegroundProperty,error==null?"Success":"Failure");
    Text("Log").Text=DateTime.Now.ToString("HH:mm:ss")+"   •   "+(error??"تطبیق محلی انجام شد. تغییر پوشه‌ها و بازبینی ۳۰ ثانیه‌ای پایش می‌شوند.");
    Text("Log").ToolTip=Text("Log").Text;
   }
@@ -194,7 +200,7 @@ partial class App{
   bool online=false;
   try{dynamic n=Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B")));online=n.IsConnectedToInternet;Text("Net").Text=online?"●  متصل":"○  بدون اینترنت";}
   catch{Text("Net").Text="نامشخص";}
-  Text("Net").Foreground=online?Brushes.Aquamarine:Brushes.Orange;
+  Text("Net").SetResourceReference(TextBlock.ForegroundProperty,online?"Success":"Failure");
   if(!geo||!online){
    next=DateTime.MinValue;Btn("Geo").Content=geo?"توقف دریافت موقعیت":"نمایش موقعیت";
    Text("PublicIp").Text=geo?"نامشخص":"غیرفعال";
@@ -231,7 +237,7 @@ partial class App{
   var bmp=new RenderTargetBitmap(1140,720,96,96,PixelFormats.Pbgra32);var dv=new DrawingVisual();
   using(var c=dv.RenderOpen()){c.DrawRectangle(w.Background,null,new Rect(size));c.DrawRectangle(new VisualBrush(v),null,new Rect(size));}
   bmp.Render(dv);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
-  using(var f=File.Create("preview.png"))encoder.Save(f);
+  using(var f=File.Create(dark?"preview.png":"preview-light.png"))encoder.Save(f);
  }
 }
 static class PreviewStyle{
