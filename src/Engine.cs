@@ -78,14 +78,15 @@ static class Engine {
   }
  }
  public static void Scan(Entry e){
+  e.Issues.Clear();e.Replacement=null;
   var errors=new List<string>();
   var combined=new HashSet<string>(e.Block?e.Known:new List<string>(),CI);
   foreach(string id in e.Services){
-   try{combined.Add(ServicePath(id));}catch(Exception ex){errors.Add(id+" • "+ex.Message);}
+   try{combined.Add(ServicePath(id));}catch(Exception ex){e.Record(Entry.Problem.Service,id);errors.Add(id+" • "+ex.Message);}
   }
   foreach(string folder in e.Folders){
    var extra=new Entry{Tree=true,Target=folder};
-   ScanOne(extra);
+   ScanOne(extra);e.Issues.AddRange(extra.Issues);
    combined.UnionWith(extra.Known);
    if(extra.Warning!=null)errors.Add(folder+" • "+extra.Warning);
   }
@@ -100,7 +101,7 @@ static class Engine {
   e.Warning=null;
   foreach(var extra in e.Extras){
    try{Guard(extra,false);files.Add(extra);}
-   catch{e.Warning=L.T("مسیر همراه قابل بررسی نیست. ")+extra;}
+   catch{e.Record(Entry.Problem.Extra,extra);e.Warning=L.T("مسیر همراه قابل بررسی نیست. ")+extra;}
   }
   try{
    Guard(e.Target,e.Tree);
@@ -112,19 +113,25 @@ static class Engine {
      var dir=stack.Pop();
      try{
       foreach(var f in Directory.EnumerateFileSystemEntries(dir)){
-       var a=File.GetAttributes(f);
-       if((a&FileAttributes.ReparsePoint)!=0){skip++;continue;}
+       FileAttributes a;
+       try{a=File.GetAttributes(f);}catch(Exception){e.Record(Entry.Problem.Access,f);skip++;continue;}
+       if((a&FileAttributes.ReparsePoint)!=0){e.Record(Entry.Problem.Link,f);skip++;continue;}
        if((a&FileAttributes.Directory)!=0)stack.Push(f);
        else if(Executable(f))files.Add(f);
       }
-     }catch(Exception){skip++;}
+     }catch(Exception){e.Record(Entry.Problem.Access,dir);skip++;}
     }
     if(skip>0)e.Warning=skip+L.T(" مسیر خوانده نشد یا پیوند بود.");
     if(files.Count>1000)throw new Exception(L.T("بیش از هزار فایل، پوشهٔ کوچک‌تری انتخاب کنید."));
    }
    e.Known=files.OrderBy(x=>x,CI).ToList();
-   if(e.Count==0&&e.Folders.Count+e.Services.Count==0)e.Warning=L.T("فایل اجرایی یافت نشد.");
-  }catch(Exception x){e.Warning=x.Message;e.Known=files.Take(1000).ToList();}
+   if(e.Count==0&&e.Folders.Count+e.Services.Count==0){e.Record(Entry.Problem.Empty,e.Target);e.Warning=L.T("فایل اجرایی یافت نشد.");}
+  }catch(Exception x){
+   var kind=x is UnauthorizedAccessException?Entry.Problem.Access:
+    x.Message==L.T("پوشه بسیار بزرگ است. محدوده را کوچک کنید.")||x.Message==L.T("بیش از هزار فایل، پوشهٔ کوچک‌تری انتخاب کنید.")?Entry.Problem.Limit:Entry.Problem.Path;
+   e.Record(kind,e.Target);
+   e.Warning=x is FileNotFoundException||x is DirectoryNotFoundException?L.T("فایل پیدا نشد."):x.Message;e.Known=files.Take(1000).ToList();
+  }
  }
  public static List<Entry> Catalog(){
   var map=new Dictionary<string,Entry>(CI);

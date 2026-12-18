@@ -21,8 +21,10 @@ public partial class Entry {
  static string NormalizeName(string name){
   return new string((name??"").Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
  }
- internal string PrimaryIconFile(){
-  if(!Tree)return Target;
+ internal string CustomIcon;
+ internal string PrimaryIconFile(){return IconCandidates().FirstOrDefault();}
+ System.Collections.Generic.IEnumerable<string> IconCandidates(){
+  if(!Tree){yield return Target;yield break;}
   string root=Path.GetFullPath(Target).TrimEnd('\\')+"\\";
   string folder=NormalizeName(Path.GetFileName(root.TrimEnd('\\')));
   string app=NormalizeName(Name);
@@ -37,34 +39,43 @@ public partial class Entry {
     let match=stem.Length>=3&&(app.Contains(stem)||folder.Contains(stem))
     orderby exact descending,helper,match descending,path.Count(c=>c=='\\'),path.Length,path
     select new{path,exact,helper}).ToList();
-  foreach(var candidate in candidates)try{
+  foreach(var candidate in candidates){
    if(candidate.helper&&!candidate.exact&&candidates.Count>1)continue;
-   string path=candidate.path;
-   Engine.Guard(path,false);
-   if(File.Exists(path))return path;
-  }catch(Exception){continue;}
-  return null;
+   try{Engine.Guard(candidate.path,false);}catch(Exception){continue;}
+   if(File.Exists(candidate.path))yield return candidate.path;
+  }
+ }
+ static ImageSource ReadIcon(string file){
+  if(string.IsNullOrEmpty(file)||file.Length<4||file[1]!=':'||file[2]!='\\'||file.Substring(2).Contains(":"))return null;
+  if(new DriveInfo(file.Substring(0,3)).DriveType!=DriveType.Fixed)return null;
+  for(var path=Path.GetFullPath(file);path!=null;path=Path.GetDirectoryName(path))
+   if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)return null;
+  if(!new[]{".ico",".exe",".scr",".com"}.Contains(Path.GetExtension(file),Engine.CI))return null;
+  IntPtr handle=IntPtr.Zero;
+  try{
+   if(ExtractIconExW(file,0,out handle,IntPtr.Zero,1)!=1||handle==IntPtr.Zero)return null;
+   var bitmap=Imaging.CreateBitmapSourceFromHIcon(handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
+   bitmap.Freeze();return bitmap;
+  }finally{if(handle!=IntPtr.Zero)DestroyIcon(handle);}
+ }
+ internal static bool ValidIcon(string file){
+  try{return ReadIcon(file)!=null;}catch(Exception){return false;}
  }
  internal void RefreshIcon(){
   try{
-   var file=PrimaryIconFile();
-   if(file!=null){
-    Engine.Guard(file,false);
+   var choices=new[]{CustomIcon,Replacement}.Concat(IconCandidates().Take(8)).Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(Engine.CI);
+   foreach(var file in choices)try{
+    if(file.Length<4||file[1]!=':'||file[2]!='\\'||new DriveInfo(file.Substring(0,3)).DriveType!=DriveType.Fixed)continue;
     var stamp=File.GetLastWriteTimeUtc(file).Ticks;
     if(Engine.CI.Equals(file,iconFile)&&stamp==iconStamp&&AppIcon!=null)return;
-    IntPtr handle=IntPtr.Zero;
-    try{
-     if(ExtractIconExW(file,0,out handle,IntPtr.Zero,1)==1&&handle!=IntPtr.Zero){
-      var bitmap=Imaging.CreateBitmapSourceFromHIcon(handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
-      bitmap.Freeze();
-      AppIcon=bitmap;iconFile=file;iconStamp=stamp;
-      return;
-     }
-    }finally{if(handle!=IntPtr.Zero)DestroyIcon(handle);}
-   }
-  }catch(Exception){ /* A missing or unreadable icon must not affect firewall sync. */ }
+    var bitmap=ReadIcon(file);
+    if(bitmap==null)continue;
+    AppIcon=bitmap;iconFile=file;iconStamp=stamp;
+    return;
+   }catch(Exception){continue;}
+  }catch(Exception){}
   iconFile=null;
-  AppIcon=IconArt.Default(Tree);
+  try{AppIcon=IconArt.Initial(Name);}catch(Exception){AppIcon=IconArt.Default(false);}
  }
 }
 
@@ -77,9 +88,20 @@ internal static class IconArt {
   }
   var image=new DrawingImage(group);image.Freeze();return image;
  }
- static readonly DrawingImage Folder=Badge("#AE690B","M4,6 H10 L12,8 H20 V18 H4 Z");
+ internal static ImageSource Initial(string name){
+  var c=(name??"").FirstOrDefault(char.IsLetterOrDigit);
+  if(c==0)return FileIcon;
+  var colors=new[]{"#176C91","#6260B9","#007A73","#975374","#4269A4"};
+  var group=new DrawingGroup();
+  var letter=new FormattedText(char.ToUpperInvariant(c).ToString(),System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI Bold"),15,Brushes.White,1.0);
+  using(var dc=group.Open()){
+   dc.DrawRoundedRectangle((SolidColorBrush)new BrushConverter().ConvertFromString(colors[c%colors.Length]),null,new Rect(0,0,24,24),6,6);
+   dc.DrawGeometry(Brushes.White,null,letter.BuildGeometry(new Point((24-letter.Width)/2,(24-letter.Height)/2)));
+  }
+  var image=new DrawingImage(group);image.Freeze();return image;
+ }
  static readonly DrawingImage FileIcon=Badge("#536D8B","M4,5 H20 V19 H4 Z M6,9 V17 H18 V9 Z");
- internal static ImageSource Default(bool tree){return tree?Folder:FileIcon;}
+ internal static ImageSource Default(bool tree){return FileIcon;}
  internal static ImageSource Preview(int index){
   switch(index){
    case 0:return Badge("#7551CD","M3,18 L10,5 14,12 16,9 21,18 Z M9,15 H12 L10.5,12 Z");

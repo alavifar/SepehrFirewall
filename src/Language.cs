@@ -21,7 +21,7 @@ internal static class L {
   {"  |  دیوارهٔ آتش شخصی","  |  Personal Firewall"},
   {"مسیر نصب در ویندوز ثبت نشده است. فایل اجرایی را انتخاب کنید.","Windows has no installation path for this app. Select its executable."},
   {" • پوشهٔ اختصاصی برنامه را انتخاب کنید"," • Select the app's own folder"},
-  {"ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nپایش هنگام اجرای سپهر با اعلان تغییر پوشه و بازبینی هر ۳۰ ثانیه انجام می‌شود. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای منع فرزند از همهٔ میان‌برها، حفاظت خودکار را در حالت پیشرفته ذخیره کنید و پیش از اجرای مجدد تطبیق را بزنید. برای محفظهٔ جداگانه، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. در حالت پیشرفته می‌توانید برای دسکتاپ یا آغاز ویندوز میان‌بر محفظه بسازید. اجرای مستقیم و میان‌برهای عادی محفظه ندارند.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.","New entries start unblocked. Close the app completely, check its details and select Block selected. Check the rules before reopening it. Inbound and outbound rules remain in effect across all profiles.\n\nWhile open, Sepehr watches folders and checks again every 30 seconds. New files may connect before detection. Use Advanced to add files outside the main folder. Run in Sandbox isolates only the temporary copy. Local rules means Sepehr read the local rule settings. It does not guarantee that all traffic is blocked.\n\nTo prevent direct child processes on launch, save automatic protection in Advanced and verify the rules before reopening the app. For a dedicated container, select one blocked entry and choose Strict launch. Advanced can create container shortcuts for the desktop or sign-in. Regular shortcuts and direct launches do not use the container.\n\nTo remove Sepehr rules, choose Unblock all and verify the result. To clear the list, select every entry and choose Remove."},
+  {"ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nدر «تنظیمات» فاصلهٔ پایش و آیکون ردیف را تغییر دهید. برای راهنمای رفع «بررسی ناقص» روی ردیف کلیک کنید. تغییرات پوشه جداگانه پایش می‌شوند. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای منع فرزند از همهٔ میان‌برها، حفاظت خودکار را در حالت پیشرفته ذخیره کنید و پیش از اجرای مجدد تطبیق را بزنید. برای محفظهٔ جداگانه، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. در حالت پیشرفته می‌توانید برای دسکتاپ یا آغاز ویندوز میان‌بر محفظه بسازید. اجرای مستقیم و میان‌برهای عادی محفظه ندارند.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید.","New entries start unblocked. Close the app completely, check its details and select Block selected. Check the rules before reopening it. Inbound and outbound rules remain in effect across all profiles.\n\nUse Settings to change monitoring intervals and the selected icon. Click an Incomplete row for help. Folder changes are monitored separately. New files may connect before detection. Use Advanced to add files outside the main folder. Run in Sandbox isolates only the temporary copy. Local rules means Sepehr read the local rule settings. It does not guarantee that all traffic is blocked.\n\nTo prevent direct child processes on launch, save automatic protection in Advanced and verify the rules before reopening the app. For a dedicated container, select one blocked entry and choose Strict launch. Advanced can create container shortcuts for the desktop or sign-in. Regular shortcuts and direct launches do not use the container.\n\nTo remove Sepehr rules, choose Unblock all and verify the result. To clear the list, select every entry and choose Remove."},
   {"برای دریافت آی‌پی عمومی و موقعیت تقریبی، هر پنج دقیقه در این نشست به ipinfo.io درخواست ارسال شود؟ سرویس آی‌پی خروجی شما را می‌بیند. برای توقف دوباره همین دکمه را بزنید.","Request your public IP and approximate location from ipinfo.io every five minutes during this session? The service will see your outgoing IP address. Click the same button again to stop."},
   {"قوانین قبلی باقی می‌مانند. با بستن سپهر، شناسایی فایل‌های جدید متوقف می‌شود. خارج می‌شوید؟","Existing rules will remain active. Sepehr will stop detecting new files when you close it. Exit now?"},
   {" • انتخاب فایل"," • Choose a file"},
@@ -64,7 +64,7 @@ internal static class L {
   {"سرویس دیوارهٔ آتش اجرا نیست.","The Windows Firewall service is not running."},
   {"پایش فوری بعضی پوشه‌ها فعال نیست. بازبینی دوره‌ای ادامه دارد.","Some folders cannot be watched in real time. Periodic checks will continue."},
   {"تأیید نشد","Unverified"},
-  {"تطبیق محلی انجام شد. تغییر پوشه‌ها و بازبینی ۳۰ ثانیه‌ای پایش می‌شوند.","Local rules checked. Monitoring folders and checking every 30 seconds."},
+  {"تطبیق محلی انجام شد. پایش پوشه‌ها و بازبینی دوره‌ای فعال است.","Local rules checked. Folder monitoring and periodic checks are active."},
   {"●  متصل","●  Online"},
   {"○  بدون اینترنت","○  Offline"},
   {"توقف دریافت موقعیت","Stop location lookup"},
@@ -220,7 +220,7 @@ internal static class L {
   {"وضعیت","Status"},
   {"هنوز برنامه‌ای اضافه نکرده‌اید","No apps added yet"},
   {"از بالای صفحه نام برنامه را جست‌وجو کنید یا پوشه و فایل آن را انتخاب کنید.","Search installed apps above or choose a file or folder."},
-  {"برای انتخاب چند ردیف، کلید کنترل را نگه دارید. برای دیدن مسیرها روی ردیف دوبار کلیک کنید.","Hold Ctrl to select multiple entries. Double-click an entry to view its paths."},
+  {"برای رفع «بررسی ناقص» روی ردیف کلیک کنید. برای انتخاب چند ردیف، کلید کنترل را نگه دارید.","Click an Incomplete row for help. Hold Ctrl to select multiple entries."},
   {"قطع انتخاب‌ها","Block selected"},
   {"رفع قطع انتخاب‌ها","Unblock selected"},
   {"قطع کل فهرست","Block all"},
@@ -346,6 +346,7 @@ internal static class L {
 
 partial class App {
  void ApplyLanguage(){
+   w.Resources["OptionsText"]=Words("⚙  تنظیمات","⚙  Settings");
    w.FlowDirection=L.Direction;
    w.Language=System.Windows.Markup.XmlLanguage.GetLanguage(L.English?"en-US":"fa-IR");
    w.Resources["Title0"]=L.T("سپهر  |  دیوارهٔ آتش شخصی");
@@ -376,7 +377,7 @@ partial class App {
    Table.Columns[5].Header=L.T("وضعیت");
    w.Resources["Text26"]=L.T("هنوز برنامه‌ای اضافه نکرده‌اید");
    w.Resources["Text27"]=L.T("از بالای صفحه نام برنامه را جست‌وجو کنید یا پوشه و فایل آن را انتخاب کنید.");
-   w.Resources["Text28"]=L.T("برای انتخاب چند ردیف، کلید کنترل را نگه دارید. برای دیدن مسیرها روی ردیف دوبار کلیک کنید.");
+   w.Resources["Text28"]=L.T("برای رفع «بررسی ناقص» روی ردیف کلیک کنید. برای انتخاب چند ردیف، کلید کنترل را نگه دارید.");
    w.Resources["Content29"]=L.T("قطع انتخاب‌ها");
    w.Resources["Content30"]=L.T("رفع قطع انتخاب‌ها");
    w.Resources["Content31"]=L.T("قطع کل فهرست");
