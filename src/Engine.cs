@@ -191,10 +191,10 @@ static class Engine {
    dynamic test=Com("FWRule");test.Description="Sepehr - "+Release.Probe;test.Name="Sepehr check";test.ApplicationName=Self;test.Protocol=256;test.Direction=2;test.Profiles=Int32.MaxValue;test.Action=0;test.Enabled=true;
    Console.Error.WriteLine("Profiles "+enabled+" Rules "+n+" Catalog "+Catalog().Count+" Match "+Matches(test,Self,2)+" Addresses "+test.LocalAddresses+" "+test.RemoteAddresses+" Interfaces "+test.InterfaceTypes);
  }
- public static string Sync(List<Entry> rows,bool preview,bool integration=false){
+ public static string Sync(List<Entry> rows,bool preview,bool integration=false,bool staging=false){
   string before=Json().Serialize(rows);
-  foreach(var e in rows)Scan(e);
-  if(!preview&&!integration&&before!=Json().Serialize(rows))Save(rows);
+  if(!staging)foreach(var e in rows)Scan(e);
+  if(!preview&&!integration&&!staging&&before!=Json().Serialize(rows))Save(rows);
   var wanted=Plan(rows);
   var valid=new HashSet<string>();
   var owned=new HashSet<string>();
@@ -211,6 +211,8 @@ static class Engine {
     Tuple<string,int> pair;
     if(wanted.TryGetValue(name,out pair)&&Matches(r,pair.Item1,pair.Item2))valid.Add(name);
    }
+   if(staging&&(issue!=null||owned.Intersect(wanted.Keys).Except(valid).Any()))
+    return issue??App.Words("یک قانون قبلی ناسازگار است. ابتدا تطبیق را بررسی کنید.","A previous rule conflicts. Verify rules first.");
    foreach(var kv in wanted){
     if(valid.Contains(kv.Key))continue;
     var path=kv.Value.Item1;int d=kv.Value.Item2;
@@ -224,10 +226,10 @@ static class Engine {
     }catch(Exception ex){if(integration)throw; if(issue==null)issue=path+" • "+ex.Message;}
    }
    if(!integration){
-    var autoError=Automatic.Apply(rows);
+    var autoError=Automatic.Apply(rows,false,staging);
     if(autoError!=null)issue=(issue==null?"":issue+"\n")+autoError;
    }
-   var obsolete=new HashSet<string>(owned.Except(wanted.Keys));
+   var obsolete=staging?new HashSet<string>():new HashSet<string>(owned.Except(wanted.Keys));
    foreach(var name in obsolete)try{rules.Remove(name);}catch(Exception ex){issue=ex.Message;}
    if(obsolete.Count>0)foreach(dynamic rule in rules)if(obsolete.Contains((string)rule.Name))issue=L.T("حذف برخی قوانین تأیید نشد.");
   }

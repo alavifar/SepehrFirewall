@@ -75,7 +75,7 @@ internal static class Automatic{
   var proc=Process.Start(info);
   proc.BeginErrorReadLine();return proc;
  }
- internal static string Apply(List<Entry> rows,bool verify=false){
+ internal static string Apply(List<Entry> rows,bool verify=false,bool keepExisting=false){
   var desired=Targets(rows);
   if(desired.Count==0)using(var prior=Registry.LocalMachine.OpenSubKey(Store)){
    if(prior==null||prior.ValueCount==0)return null;
@@ -88,7 +88,7 @@ internal static class Automatic{
     owned.Add(entry.Path,entry);
    }
    var errors=new List<string>();
-   foreach(var path in owned.Keys.Except(desired,Engine.CI))try{
+   if(!keepExisting)foreach(var path in owned.Keys.Except(desired,Engine.CI))try{
     if(verify)throw new Exception(L.T("سیاست قبلی هنوز ثبت است."));
     RemoveOwned(owned[path]);store.DeleteValue(Id(path));
    }catch(Exception ex){errors.Add(path+" • "+ex.Message);}

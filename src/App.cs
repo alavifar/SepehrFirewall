@@ -96,7 +96,7 @@ partial class App{
   Btn("Details").Click+=delegate{Details();};
   Table.MouseDoubleClick+=(sender,ev)=>{if(ev.ChangedButton!=System.Windows.Input.MouseButton.Left||RowAt(ev)==null)return;var r=Table.SelectedItem as Entry;if(r==null||!r.Incomplete)Details();};
   Btn("Refresh").Click+=delegate{next=DateTime.MinValue;Network();Sync(false);};
-  Btn("Help").Click+=delegate{Prompt(Words("نمای ساده برای افزودن، قطع و رفع قطع است. برای فایل و پوشه از «افزودن برنامه» استفاده کنید. برای جزئیات، آیکون یا حذف روی ردیف راست‌کلیک کنید. برای ابزارهای کل فهرست، تطبیق قوانین، حالت پیشرفته و اجرای محدود به نمای حرفه‌ای بروید.","In Simple view, use Add app to choose installed apps, files or folders. Select rows to block or unblock. Right-click for details, icon settings or removal. Switch to Professional for bulk actions, verification, advanced settings and restricted launches.")+"\n\n"+L.T("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nدر «تنظیمات» فاصلهٔ پایش و آیکون ردیف را تغییر دهید. برای راهنمای رفع «بررسی ناقص» روی ردیف کلیک کنید. تغییرات پوشه جداگانه پایش می‌شوند. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای منع فرزند از همهٔ میان‌برها، حفاظت خودکار را در حالت پیشرفته ذخیره کنید و پیش از اجرای مجدد تطبیق را بزنید. برای محفظهٔ جداگانه، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. در حالت پیشرفته می‌توانید برای دسکتاپ یا آغاز ویندوز میان‌بر محفظه بسازید. اجرای مستقیم و میان‌برهای عادی محفظه ندارند.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید."),false,false,true);};
+  Btn("Help").Click+=delegate{Prompt(Words("نمای ساده برای افزودن، قطع و رفع قطع است. برای فایل و پوشه از «افزودن برنامه» استفاده کنید. برای جزئیات، آیکون یا حذف روی ردیف راست‌کلیک کنید. اگر مسیر برنامه تغییر کرده، روی ردیف «بررسی ناقص» راست‌کلیک کنید و «اصلاح مسیر» را بزنید. پیش از تأیید، برنامه را ببندید و مسیر و فایل‌های پیشنهادی را بررسی کنید. برای ابزارهای کل فهرست، تطبیق قوانین، حالت پیشرفته و اجرای محدود به نمای حرفه‌ای بروید.","In Simple view, use Add app to choose installed apps, files or folders. Select rows to block or unblock. Right-click for details, icon settings or removal. After an update, right-click an Incomplete row and choose Repair path. Close the target app and check the proposed paths before confirming. Switch to Professional for bulk actions, verification, advanced settings and restricted launches.")+"\n\n"+L.T("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nدر «تنظیمات» فاصلهٔ پایش و آیکون ردیف را تغییر دهید. برای راهنمای رفع «بررسی ناقص» روی ردیف کلیک کنید. تغییرات پوشه جداگانه پایش می‌شوند. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای منع فرزند از همهٔ میان‌برها، حفاظت خودکار را در حالت پیشرفته ذخیره کنید و پیش از اجرای مجدد تطبیق را بزنید. برای محفظهٔ جداگانه، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. در حالت پیشرفته می‌توانید برای دسکتاپ یا آغاز ویندوز میان‌بر محفظه بسازید. اجرای مستقیم و میان‌برهای عادی محفظه ندارند.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید."),false,false,true);};
   Btn("Geo").Click+=delegate{
    if(geo)geo=false;
    else geo=Ask(L.T("برای دریافت آی‌پی عمومی و موقعیت تقریبی، هر پنج دقیقه در این نشست به ipinfo.io درخواست ارسال شود؟ سرویس آی‌پی خروجی شما را می‌بیند. برای توقف دوباره همین دکمه را بزنید."));
@@ -172,7 +172,7 @@ partial class App{
   Text("Summary").Text=total+Words(" برنامه  •  ",total==1?" app  •  ":" apps  •  ")+blocked+Words(" درخواست قطع",blocked==1?" block requested":" blocks requested")+
    (professional?"  •  "+files+Words(" فایل یکتا",files==1?" file":" files"):"");
  }
- async void Sync(bool save){
+ async void Sync(bool save,string success=null){
   if(busy)return;busy=true;
   Get<Grid>("PanelBody").IsEnabled=false;
   Text("Log").Text=L.T("در حال تطبیق قوانین با دیوارهٔ آتش ویندوز…");
@@ -212,7 +212,7 @@ partial class App{
   finally{
    ShowRows();busy=false;Get<Grid>("PanelBody").IsEnabled=true;
    Text("Log").SetResourceReference(TextBlock.ForegroundProperty,error==null?"Success":"Failure");
-   Text("Log").Text=DateTime.Now.ToString("HH:mm:ss")+"   •   "+(error??L.T("تطبیق محلی انجام شد. پایش پوشه‌ها و بازبینی دوره‌ای فعال است."));
+   Text("Log").Text=DateTime.Now.ToString("HH:mm:ss")+"   •   "+(error??success??L.T("تطبیق محلی انجام شد. پایش پوشه‌ها و بازبینی دوره‌ای فعال است."));
    Text("Log").ToolTip=Text("Log").Text;
   }
  }

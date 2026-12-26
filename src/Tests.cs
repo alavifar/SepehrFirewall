@@ -48,6 +48,36 @@ static class Tests {
    var one=new Entry{Target=root,Tree=true,Block=true};var two=new Entry{Target=a,Block=true};
    var rows=new List<Entry>{one,two};Engine.Sync(rows,true);
    Check(one.Count==2&&two.Count==1&&Engine.Plan(rows).Count==4);
+   var v1=Path.Combine(root,"app-1.0.0");
+   var v2=Path.Combine(root,"app-2.0.0");
+   var first=Path.Combine(v1,"tool.exe");var second=Path.Combine(v2,"tool.exe");
+   Directory.CreateDirectory(v2);
+   try{
+    File.WriteAllText(second,"");
+    var source=new Entry{Name="Test",Target=v1,Tree=true,Block=true,AutoStrict=true,AutoReviewed=true,CustomIcon=first};
+    source.Extras.AddRange(new[]{first,a});source.Folders.Add(Path.Combine(root,"Help"));
+    source.Known.AddRange(new[]{first,a,b});source.Pending.Add(first);
+    var move=new Dictionary<string,string>(Engine.CI){{v1,v2}};
+    Check(PathRepair.Find(v1,true,new Entry[0]).Single()==v2);
+    Check(PathRepair.Find(first,false,new[]{new Entry{Target=second}}).Single()==second);
+    Check(PathRepair.Map(v1+"1",move)==v1+"1");
+    Func<Entry> scan=()=>PathRepair.Prepare(source,move,rows);
+    var next=scan();
+    Check(next.Target==v2&&next.Block&&next.AutoStrict&&next.AutoReviewed&&next.Tree&&next.CustomIcon==second);
+    Check(next.Extras.SequenceEqual(new[]{second,a})&&next.Pending.Contains(second)&&next.Folders.SequenceEqual(source.Folders));
+    Check(Engine.Plan(new List<Entry>{next,two}).Count==6&&next.Known.Contains(second)&&!next.Known.Contains(first));
+    Check(source.Target==v1&&source.Known.Contains(first)&&source.Extras.Contains(first));
+    bool duplicate=false;
+    try{PathRepair.Prepare(source,move,new[]{next});}catch(Exception){duplicate=true;}Check(duplicate);
+    int commits=0,checks=0;
+    PathRepair.Commit(next,scan,x=>checks++,x=>{Check(checks==1);commits++;});
+    try{PathRepair.Commit(next,scan,x=>{throw new IOException();},x=>commits++);}catch(IOException){}
+    try{PathRepair.Commit(next,scan,x=>File.WriteAllText(Path.Combine(v2,"extra.exe"),""),x=>commits++);}catch(Exception){}
+    Check(commits==1);
+    var free=new Entry{Target=first};
+    var fixedFile=PathRepair.Prepare(free,new Dictionary<string,string>{{first,second}},rows);
+    Check(!fixedFile.Block&&fixedFile.Target==second&&Engine.Plan(new List<Entry>{fixedFile}).Count==0);
+   }finally{File.Delete(second);File.Delete(Path.Combine(v2,"extra.exe"));Directory.Delete(v2);}
    int interval;
    Check(Preferences.Seconds("۱۲",out interval)&&interval==12&&!Preferences.Seconds("4",out interval)&&!Preferences.Seconds("3601",out interval));
    Check(Preferences.Decode("bad").ScanSeconds==30&&Preferences.Decode("{\"ScanSeconds\":12}").ScanSeconds==12);

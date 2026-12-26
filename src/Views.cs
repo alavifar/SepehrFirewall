@@ -145,7 +145,10 @@ partial class App {
   if(chosen.Length==0)return menu;
   menu.Items.Add(new MenuItem{Header=new TextBlock{Text=chosen.Length==1?chosen[0].DisplayName:Text("SelectionCount").Text,MaxWidth=260,TextTrimming=TextTrimming.CharacterEllipsis,FontWeight=FontWeights.Bold},IsEnabled=false,Style=(Style)w.Resources["RowCommand"],Foreground=Paint("Link")});
   if(chosen.Length==1&&chosen[0].Incomplete){
-   var repair=new MenuItem{Name="Repair",Header=Words("راهنمای رفع نقص","Resolve incomplete scan"),Style=(Style)w.Resources["RowCommand"],Foreground=Paint("Failure")};
+   var move=new MenuItem{Name="Repair",Header=Words("اصلاح مسیر…","Repair path…"),Style=(Style)w.Resources["RowCommand"],Foreground=Paint("Link")};
+   move.Click+=delegate{if(!busy&&Table.SelectedItems.Count==1&&Table.SelectedItem==chosen[0]&&chosen[0].Incomplete)RepairPath(chosen[0]);};
+   menu.Items.Add(move);
+   var repair=new MenuItem{Name="Explain",Header=Words("راهنمای رفع نقص","Resolve incomplete scan"),Style=(Style)w.Resources["RowCommand"],Foreground=Paint("Failure")};
    repair.Click+=delegate{if(!busy&&chosen[0].Incomplete&&Table.SelectedItem==chosen[0])Say(chosen[0].RepairMessage());};menu.Items.Add(repair);
   }
   Divider(menu);
@@ -180,8 +183,10 @@ partial class App {
   Table.SelectedItems.Add(blocked);SelectForMenu(free);
   if(commands()!="Stop,Allow,Delete")throw new Exception("multi menu");
   SelectForMenu(warning);
-  if(Table.SelectedItems.Count!=1||Table.SelectedItem!=warning||!commands().StartsWith("Repair,"))throw new Exception("warning menu");
-  ChooseView(true);SelectForMenu(blocked);
+  if(Table.SelectedItems.Count!=1||Table.SelectedItem!=warning||!commands().StartsWith("Repair,Explain,"))throw new Exception("warning menu");
+  ChooseView(true);SelectForMenu(warning);
+  if(!commands().StartsWith("Repair,Explain,"))throw new Exception("professional repair");
+  SelectForMenu(blocked);
   if(commands()!="Allow,Details,Options,Helpers,StrictRun,Offline,Delete"||Table.Columns[4].Visibility!=Visibility.Visible)throw new Exception("professional menu");
   int dispatched=0;
   Btn("Details").Click+=delegate{dispatched++;};

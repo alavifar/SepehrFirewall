@@ -39,12 +39,12 @@ public partial class Entry {
    string action;
    switch(group.Key){
     case Problem.Service:action=App.Words("سرویس یا فایل اجرایی آن در دسترس نیست. نام و مسیر سرویس را در «حالت پیشرفته» بازبینی کنید.","A service or its executable is unavailable. Check the service name and path in Advanced.");break;
-    case Problem.Extra:action=App.Words("پیوست در دسترس نیست. در «حالت پیشرفته» مسیر فعلی را اضافه کنید. برای حذف پیوست قدیمی ابتدا برنامه را ببندید و پس از پوشش مسیر جدید رفع قطع کنید.","A companion is unavailable. Add its current path under Advanced. Before removing an old attachment, close the app and cover its replacement before unblocking.");break;
+    case Problem.Extra:action=App.Words("پیوست در دسترس نیست. با راست‌کلیک «اصلاح مسیر» را انتخاب کنید.","A companion is unavailable. Right-click and choose Repair path.");break;
     case Problem.Access:action=App.Words("خواندن مسیر ممکن نشد. دسترسی و موجود بودن مسیر را بررسی کنید یا فایل اجرایی را جداگانه اضافه کنید.","Cannot read this path. Check access and availability or add the executable separately.");break;
     case Problem.Link:action=App.Words("این مسیر پیوند است. در صورت نیاز مسیر واقعی مقصد را از «حالت پیشرفته» اضافه کنید.","A link was skipped. If required, add the actual destination in Advanced.");break;
     case Problem.Limit:action=App.Words("محدوده بیش از حد بزرگ است. زیرپوشه‌های کوچک‌تر را جداگانه اضافه کنید.","The scope is too large. Add smaller subfolders separately.");break;
     case Problem.Empty:action=App.Words("فایل اجرایی پیدا نشد. فایل اصلی یا پوشهٔ نصب فعلی را اضافه کنید.","No executable found. Add the main executable or current installation folder.");break;
-    default:action=App.Words("مسیر اصلی در دسترس نیست یا پشتیبانی نمی‌شود. اگر برنامه به‌روز یا جابه‌جا شده، از «افزودن فایل» مسیر جدید را ثبت کنید. تنظیمات و قطع ردیف جدید را پیش از حذف ردیف قدیمی بررسی کنید.","The main path is unavailable or unsupported. After an update or move, use Add file for the new path. Verify the new entry and its protection before removing the old one.");break;
+    default:action=App.Words("اگر مسیر تغییر کرده، روی ردیف راست‌کلیک کنید و «اصلاح مسیر» را بزنید.","If the app moved, right-click the row and choose Repair path.");break;
    }
    if(group.Key==Problem.Path&&!group.Any(g=>Engine.CI.Equals(g.Item2,Target)))
     action=App.Words("پوشهٔ همراه در دسترس نیست. مسیر فعلی را در «حالت پیشرفته» بررسی کنید.","A companion folder is unavailable. Review its current path in Advanced.");
