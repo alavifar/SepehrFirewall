@@ -96,10 +96,16 @@ partial class App {
    if(autoError!=null)errors.Add(autoError);
    foreach(var row in rows.Where(r=>r.Block&&r.Warning!=null))errors.Add(row.DisplayName+" • "+row.Warning);
    foreach(var row in rows.Where(r=>r.Block&&r.Pending.Count!=0))errors.Add(row.DisplayName+L.T(" • فرزند بدون قانون سپهر مشاهده شده است."));
+   var services=await Task.Run(()=>ServiceReview.Read());
+   var covered=new HashSet<string>(rows.Where(x=>x.Block).SelectMany(x=>x.Known),Engine.CI);
+   foreach(var row in rows.Where(x=>x.Block)){
+    var pending=ServiceReview.Find(row,services).Where(pair=>!covered.Contains(pair.Value)).ToDictionary(pair=>pair.Key,pair=>pair.Value);
+    if(pending.Count>0)errors.Add(row.DisplayName+Words(" • سرویس احتمالی بدون قانون. در حالت پیشرفته بررسی کنید."," • Possible service without rules. Review in Advanced.")+"\n"+ServiceReview.Describe(pending));
+   }
    passed=errors.Count==0;
    summary=passed?(plan.Count==0?L.T("سپهر قانون مسدودسازی فعالی ندارد."):L.T("قوانین ورودی و خروجی با سیاست مؤثر ویندوز تطبیق دارند.")):L.T("تطبیق کامل نیست. موارد نیازمند بررسی را ببینید.");
    var desc=summary+L.T("\n\nمسیرهای درخواستی برای قطع    ")+(plan.Count/2)+L.T("\nقوانین مورد انتظار    ")+plan.Count+L.T("\nقوانین سپهر در سیاست مؤثر    ")+policy.Rules.Length+
-    L.T("\nنمایه‌های دارای سیاست پیش‌فرض قطع خروجی    ")+policy.DefaultBlock+L.T(" از ۳\n\nرفع قطع فقط قوانین سپهر را برمی‌دارد. این بررسی لحظه‌ای است و اتصال واقعی همهٔ برنامه‌ها را آزمایش نمی‌کند.\n\n")+string.Join("\n",errors);
+    L.T("\nنمایه‌های دارای سیاست پیش‌فرض قطع خروجی    ")+policy.DefaultBlock+L.T(" از ۳\n\nرفع قطع فقط قوانین سپهر را برمی‌دارد. این بررسی لحظه‌ای است و اتصال واقعی همهٔ برنامه‌ها را آزمایش نمی‌کند.\n\n")+Words("این بررسی سرویس‌های ناشناخته و واسطه‌های مشترک را تضمین نمی‌کند.","Unidentified services and shared intermediaries may remain outside coverage.")+"\n"+string.Join("\n",errors);
    Say(desc);
   }catch(Exception ex){summary=L.T("تطبیق تأیید نشد.");Say(summary+"\n"+ex.Message);}
   finally{busy=false;Get<Grid>("PanelBody").IsEnabled=true;Text("Log").Text=summary;Text("Log").Foreground=passed?Paint("Link"):System.Windows.Media.Brushes.DarkOrange;}

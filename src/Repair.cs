@@ -157,8 +157,21 @@ partial class App {
    if(moves.Count==0){
     Say(Words("هیچ مسیر جابه‌جاشده‌ای انتخاب نشد. اگر مشکل از دسترسی یا سرویس است، راهنمای زیر را دنبال کنید.","No changed path was selected. For service or access issues, follow the guidance below.")+"\n\n"+old.RepairMessage());return;
    }
-   Func<Entry> scan=()=>PathRepair.Prepare(old,moves,rows);
+   var source=Engine.Json().Deserialize<Entry>(Engine.Json().Serialize(old));
+   source.Pending.UnionWith(old.Pending);source.CustomIcon=old.CustomIcon;
+   Func<Entry> scan=()=>PathRepair.Prepare(source,moves,rows.Where(r=>r!=old));
    var next=await Task.Run(scan);
+   var chosen=new Dictionary<string,string>(Engine.CI);
+   if(next.Block){
+    var catalogServices=await Task.Run(()=>ServiceReview.Read());
+    chosen=PickServices(next,catalogServices);
+    if(chosen==null)return;
+    if(chosen.Count>0){
+     source.Services.AddRange(chosen.Keys);
+     next=await Task.Run(scan);
+     ServiceReview.Check(chosen);
+    }
+   }
    var after=rows.Select(r=>r==old?next:r).ToList();
    var removed=old.Block?old.Known.Except(after.Where(r=>r.Block).SelectMany(r=>r.Known),Engine.CI).ToArray():new string[0];
    string summary=old.DisplayName+"  •  "+next.Mode+"\n"+
@@ -169,6 +182,7 @@ partial class App {
     "\n"+Words("فایل‌های مسیر جدید و همراه‌ها","New scope including companions")+" ("+next.Count+")\n"+string.Join("\n",next.Known)+
     (removed.Length==0?"":"\n\n"+Words("قوانین اختصاصی این مسیرها برداشته می‌شوند","Individual rules will be retired for")+"\n"+string.Join("\n",removed))+
     "\n\n"+Words("میان‌بر محفظه را برای مسیر جدید دوباره بسازید. انتقال انجام شود؟","Recreate strict shortcuts for the new location. Transfer now?");
+   if(chosen.Count>0)summary=Words("سرویس‌های اضافه‌شده","Added services")+"\n"+ServiceReview.Describe(chosen)+"\n\n"+summary;
    if(!Ask(summary))return;
    Text("Log").Text=Words("در حال انتقال و تطبیق قوانین…","Transferring and verifying rules…");
    attempted=true;

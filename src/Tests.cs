@@ -78,6 +78,11 @@ static class Tests {
     var fixedFile=PathRepair.Prepare(free,new Dictionary<string,string>{{first,second}},rows);
     Check(!fixedFile.Block&&fixedFile.Target==second&&Engine.Plan(new List<Entry>{fixedFile}).Count==0);
    }finally{File.Delete(second);File.Delete(Path.Combine(v2,"extra.exe"));Directory.Delete(v2);}
+   var review=new Entry{Target=a,Known=new List<string>{a}};
+   var candidates=new Dictionary<string,string>{{"self",a},{"helper",b},{"other",Path.Combine(Path.GetTempPath(),"outside.exe")}};
+   Check(ServiceReview.Find(review,candidates).Single().Key=="helper"&&review.Services.Count==0);
+   review.Services.Add("HELPER");
+   Check(ServiceReview.Find(review,candidates).Count==0);
    int interval;
    Check(Preferences.Seconds("۱۲",out interval)&&interval==12&&!Preferences.Seconds("4",out interval)&&!Preferences.Seconds("3601",out interval));
    Check(Preferences.Decode("bad").ScanSeconds==30&&Preferences.Decode("{\"ScanSeconds\":12}").ScanSeconds==12);
