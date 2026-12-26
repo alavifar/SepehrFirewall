@@ -4,7 +4,7 @@ function Assert-Offline {
     $adapters=[System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()
     if($null -eq $adapters){throw 'وضعیت شبکه قابل تشخیص نیست.'}
     foreach($adapter in $adapters){
-        if($adapter.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback -and $adapter.OperationalStatus -eq 'Up'){
+        if($adapter.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback -and $adapter.OperationalStatus -notin @('Down','NotPresent','LowerLayerDown')){
             throw 'رابط شبکهٔ فعال پیدا شد. اجرای برنامه متوقف شد.'
         }
     }
@@ -19,6 +19,8 @@ try{
     if($LASTEXITCODE -ge 8){throw 'کپی پوشه در محیط موقت کامل نشد.'}
     $exe=[IO.Path]::Combine($dir,$name)
     if(![IO.File]::Exists($exe)){throw 'فایل در محیط موقت پیدا نشد.'}
+    Assert-Offline
+    if((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne '__DIGEST__'){throw 'فایل برنامه تغییر کرده است.'}
     Assert-Offline
     $start=New-Object System.Diagnostics.ProcessStartInfo
     $start.FileName=$exe

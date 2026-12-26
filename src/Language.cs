@@ -301,6 +301,7 @@ internal static class L {
   {"، ",", "},
   {"زبان • فارسی","Language • English"},
   {"تغییر زبان به انگلیسی","Switch to Persian"},
+  {"فایل برنامه تغییر کرده است.","The executable has changed."},
   {"وضعیت شبکه قابل تشخیص نیست.","Cannot determine network status."},
   {"رابط شبکهٔ فعال پیدا شد. اجرای برنامه متوقف شد.","Active network adapter detected. Launch stopped."},
   {"نام فایل معتبر نیست.","Invalid file name."},

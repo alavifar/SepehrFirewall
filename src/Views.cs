@@ -10,6 +10,7 @@ using System.Web.Script.Serialization;
 public partial class Entry {
  [ScriptIgnore] public bool SimpleDisplay;
  [ScriptIgnore] public string VisibleStatus { get {
+  if(Block&&IsolatedOnly&&(Status==L.T("ثبت محلی")||Status==L.T("قطع و منع فرزند")))return App.Words("قطع • اجرای جدا","Block • Isolated");
   if(SimpleDisplay){
    if(Status==L.T("ثبت محلی")||Status==L.T("قطع و منع فرزند"))return App.Words("قانون قطع ثبت شده","Block rule set");
    if(Status==L.T("بدون قانون سپهر"))return App.Words("بدون محدودیت سپهر","No Sepehr block");
@@ -112,6 +113,7 @@ partial class App {
   Btn("Stop").IsEnabled=items.Any(x=>!x.Block);
   Btn("Allow").IsEnabled=items.Any(x=>x.Block);
   Btn("Details").IsEnabled=Btn("Helpers").IsEnabled=one;
+  Btn("StrictRun").Visibility=one&&items[0].Block&&items[0].IsolatedOnly?Visibility.Collapsed:Visibility.Visible;
   Btn("StrictRun").IsEnabled=one&&items[0].Block;
   Btn("Offline").IsEnabled=items.Length<=1;
   Btn("Delete").IsEnabled=items.Length>0;
@@ -158,11 +160,14 @@ partial class App {
    Divider(menu);
    AddCommand(menu,"Details");
    AddCommand(menu,"Options",Words("تنظیمات و آیکون","Settings and icon"));
+   if(chosen[0].Block)AddSeparation(menu,chosen[0]);
    if(professional){
     Divider(menu);
     AddCommand(menu,"Helpers");
-    if(chosen[0].Block)AddCommand(menu,"StrictRun");
-    AddCommand(menu,"Offline");
+    if(!chosen[0].Block||!chosen[0].IsolatedOnly){
+     if(chosen[0].Block)AddCommand(menu,"StrictRun");
+     AddCommand(menu,"Offline");
+    }
    }
   }
   Divider(menu);AddCommand(menu,"Delete",Words("حذف از فهرست","Remove from list"));
@@ -187,7 +192,10 @@ partial class App {
   ChooseView(true);SelectForMenu(warning);
   if(!commands().StartsWith("Repair,Explain,"))throw new Exception("professional repair");
   SelectForMenu(blocked);
-  if(commands()!="Allow,Details,Options,Helpers,StrictRun,Offline,Delete"||Table.Columns[4].Visibility!=Visibility.Visible)throw new Exception("professional menu");
+  if(commands()!="Allow,Details,Options,Separate,Helpers,StrictRun,Offline,Delete"||Table.Columns[4].Visibility!=Visibility.Visible)throw new Exception("professional menu");
+  blocked.IsolatedOnly=true;
+  if(commands().Contains("StrictRun")||!commands().Contains("Separate,Offline,IsolatedDesktop,IsolatedLogin"))throw new Exception("isolated menu");
+  blocked.IsolatedOnly=false;
   int dispatched=0;
   Btn("Details").Click+=delegate{dispatched++;};
   var item=RowPopup(Table,PlacementMode.Bottom).Items.OfType<MenuItem>().First(i=>i.Name=="Details");

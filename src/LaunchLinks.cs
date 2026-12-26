@@ -13,7 +13,7 @@ partial class App {
   return Strict.Profile(row.Target).Split('.').Last()+"-"+Strict.Profile(path).Split('.').Last();
  }
  internal static Entry ResolveLink(List<Entry> rows,string key,out string path){
-  foreach(var row in rows.Where(r=>r.Block&&r.AutoStrict))
+  foreach(var row in rows.Where(r=>r.Block&&r.AutoStrict&&!r.IsolatedOnly))
    foreach(var file in row.Known)
     if(AllowedTarget(row,file)&&LinkKey(row,file)==key){path=file;return row;}
   path=null;return null;
@@ -56,25 +56,27 @@ partial class App {
   void SetRelativePath(IntPtr path,uint flags);void Resolve(IntPtr parent,uint flags);
   void SetPath([MarshalAs(UnmanagedType.LPWStr)]string path);
  }
- internal static void WriteLink(string dest,string key){
+ internal static void WriteLink(string dest,string key,bool isolated=false){
+  var command=(isolated?"--isolated ":"--strict ")+key;
   if(File.Exists(dest)||Directory.Exists(dest))throw new Exception(L.T("این میان‌بر از قبل وجود دارد. برای جایگزینی، ابتدا میان‌بر پیشین را حذف کنید."));
   var type=Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"),true);
   var link=(IShellLinkW)Activator.CreateInstance(type);
   link.SetPath(Engine.Self);
   link.SetWorkingDirectory(Path.GetDirectoryName(Engine.Self));
-  link.SetArguments("--strict "+key);
-  link.SetDescription(Release.Caption+L.T(" • محفظهٔ اختصاصی"));
+  link.SetArguments(command);
+  link.SetDescription(Release.Caption+(isolated?Words(" • اجرای جدا"," • Isolated launch"):L.T(" • محفظهٔ اختصاصی")));
   ((IPersistFile)link).Save(dest,true);
   var saved=(IShellLinkW)Activator.CreateInstance(type);
   ((IPersistFile)saved).Load(dest,0);
   var target=new StringBuilder(32768);var args=new StringBuilder(1024);
   saved.GetPath(target,target.Capacity,IntPtr.Zero,4);
   saved.GetArguments(args,args.Capacity);
-  if(!Engine.CI.Equals(target.ToString(),Engine.Self)||args.ToString()!="--strict "+key)
+  if(!Engine.CI.Equals(target.ToString(),Engine.Self)||args.ToString()!=command)
    throw new Exception(L.T("ذخیرهٔ میان‌بر تأیید نشد."));
  }
  void MakeLink(Window d,Entry row,bool login){
   try{
+   if(row.IsolatedOnly){IsolatedLink(row,login,d);return;}
    string path=row.Target;
    if(row.Tree){
     var pick=new Microsoft.Win32.OpenFileDialog{Title=Release.Caption+L.T(" • فایل اصلی"),InitialDirectory=path,Filter=L.T("برنامه|*.exe")};

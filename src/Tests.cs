@@ -124,6 +124,15 @@ static class Tests {
    Check(App.ResolveLink(rows,linkId,out linked)==null);
    one.AutoStrict=true;
    Check(App.ResolveLink(rows,linkId,out linked)==one&&linked==a);
+   one.IsolatedOnly=true;
+   Check(Engine.Json().Deserialize<Entry>(Engine.Json().Serialize(one)).IsolatedOnly);
+   Check(!Engine.Json().Deserialize<Entry>("{\"Block\":true}").IsolatedOnly);
+   Check(App.IsolatedTarget(rows,linkId,out linked)==one&&linked==a&&App.ResolveLink(rows,linkId,out linked)==null);
+   bool rejected=false;
+   try{App.RejectHostLaunch(rows,a);}catch(InvalidOperationException){rejected=true;}
+   Check(rejected);
+   one.IsolatedOnly=false;
+   Check(App.IsolatedTarget(rows,linkId,out linked)==null);
    Check(App.ResolveLink(rows,App.LinkKey(one,c),out linked)==null);
    Check(App.ResolveLink(rows,App.LinkKey(two,a),out linked)==null);
    one.Block=false;Check(App.ResolveLink(rows,linkId,out linked)==null);
@@ -188,16 +197,17 @@ static class Tests {
    Check(App.ServiceExe("\"C:\\Apps\\Demo 2\\worker.exe\" -s")==@"C:\Apps\Demo 2\worker.exe");
    Check(App.ServiceExe(@"C:\Tools\service.exe -k")==@"C:\Tools\service.exe");
    Check(App.ServiceExe(@"\\server\share\worker.exe")==null);
-   var xml=App.SandboxConfig(@"C:\Test & Foo\demo & app.exe");
+   var xml=App.SandboxConfig(@"C:\Test & Foo\demo & app.exe",new string('A',64));
    var parsed=System.Xml.Linq.XElement.Parse(xml.ToString());
    Check(System.Xml.Linq.XNode.DeepEquals(parsed,xml));
    foreach(string key in new[]{"Networking","ClipboardRedirection","PrinterRedirection","AudioInput","VideoInput","vGPU"})Check(parsed.Element(key).Value=="Disable");
+   Check(parsed.Element("ProtectedClient").Value=="Enable");
    var folder=parsed.Element("MappedFolders").Element("MappedFolder");
    Check(folder.Element("ReadOnly").Value=="true" && folder.Element("HostFolder").Value==@"C:\Test & Foo");
    var command=parsed.Element("LogonCommand").Element("Command").Value;
    var script=System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(command.Substring(command.LastIndexOf(' ')+1)));
    Check(!L.English||!System.Text.RegularExpressions.Regex.IsMatch(script,@"[\u0600-\u06ff]"));
-   Check(!script.Contains("__FILENAME__") && script.LastIndexOf("Assert-Offline")<script.IndexOf("[Diagnostics.Process]::Start") && script.Contains("Assert-Offline"));
+   Check(script.Contains(new string('A',64))&&!script.Contains("__DIGEST__")&&!script.Contains("__FILENAME__") && script.LastIndexOf("Assert-Offline")<script.IndexOf("[Diagnostics.Process]::Start") && script.Contains("Assert-Offline"));
    Console.WriteLine(L.T("آزمون‌ها موفق بودند"));
   }finally{
    foreach(var p in new[]{a,b,c,d})File.Delete(p);

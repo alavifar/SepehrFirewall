@@ -201,7 +201,7 @@ partial class App {
    };
    var links=new WrapPanel{Margin=new Thickness(0,0,0,9)};
    foreach(bool login in new[]{false,true}){
-    var link=new Button{Content=login?L.T("محفظه در آغاز ویندوز"):L.T("میان‌بر محفظه روی دسکتاپ"),Style=(Style)w.Resources[typeof(Button)],Background=Paint("Hint"),Foreground=Paint("Link"),IsEnabled=row.Block&&row.AutoStrict};
+    var link=new Button{Content=login?L.T("محفظه در آغاز ویندوز"):L.T("میان‌بر محفظه روی دسکتاپ"),Style=(Style)w.Resources[typeof(Button)],Background=Paint("Hint"),Foreground=Paint("Link"),IsEnabled=row.Block&&row.AutoStrict&&!row.IsolatedOnly};
     link.Click+=delegate{
      if(auto.IsChecked!=true||!new HashSet<string>(checks.Where(c=>c.IsChecked==true).Select(c=>(string)c.Tag),Engine.CI).SetEquals(options.Keys.Where(k=>current(k)))){
       Prompt(L.T("ابتدا تنظیمات را ذخیره کنید."),false,false,false,d);return;

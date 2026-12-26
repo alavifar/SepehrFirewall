@@ -22,10 +22,11 @@ public partial class Entry {
  public bool Tree {get;set;}
  public bool Block {get;set;}
  public bool AutoReviewed {get;set;}
+ public bool IsolatedOnly;
  public bool AutoStrict {get;set;}
  public List<string> Folders=new List<string>();
  public List<string> Services=new List<string>();
- [ScriptIgnore] public string Mode {get{return AutoStrict?L.T("خودکار"):Folders.Count+Services.Count+Extras.Count==0?L.T("عادی"):L.T("پیشرفته");}}
+ [ScriptIgnore] public string Mode {get{return IsolatedOnly&&Block?App.Words("اجرای جدا","Isolated"):AutoStrict?L.T("خودکار"):Folders.Count+Services.Count+Extras.Count==0?L.T("عادی"):L.T("پیشرفته");}}
  public List<string> Extras = new List<string>();
  public List<string> Known = new List<string>();
  [ScriptIgnore] public string Status {get;set;}
@@ -40,7 +41,8 @@ public partial class Entry {
 }
 static class Engine {
  public const string Key=@"SOFTWARE\SepehrPersonalFirewall";
- public static JavaScriptSerializer Json(){return new JavaScriptSerializer{MaxJsonLength=8000000};}
+ // Populate reflection metadata before WPF bindings can reorder serialized members.
+ public static JavaScriptSerializer Json(){typeof(Entry).GetProperties();typeof(Entry).GetFields();return new JavaScriptSerializer{MaxJsonLength=8000000};}
  public static List<Entry> Read(){
   using(var k=Registry.LocalMachine.OpenSubKey(Key)){
    var items=k==null?new List<Entry>():Json().Deserialize<List<Entry>>((string)k.GetValue("List","[]"));

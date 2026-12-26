@@ -25,6 +25,7 @@ partial class App{
   if(Table.SelectedItems.Count!=1||row==null||!row.Block){
    Say(L.T("ابتدا برنامه و همراهانش را ببندید، ردیف را مسدود کنید و فقط همان ردیف را انتخاب کنید."));return;
   }
+  if(row.IsolatedOnly){Offline();return;}
   busy=true;tick.Stop();Get<Grid>("PanelBody").IsEnabled=false;
   try{
    string path=row.Target;
@@ -58,6 +59,7 @@ partial class App{
     if(running!=null)throw new Exception(L.T("یک نمونه یا همراه شناخته‌شده هنوز اجراست. ابتدا آن را ببندید.\n")+running.Item2);
     Engine.Guard(path,false);
     if(saved!=null&&saved!=Engine.Json().Serialize(Engine.Read()))throw new Exception(L.T("تنظیمات تغییر کرده است."));
+    RejectHostLaunch(Engine.Read(),path);
     return Strict.Run(path,false);
  }
 }
