@@ -18,11 +18,11 @@ partial class App{
  }
  void ApplyTheme(){
   dark=mode==0||(mode==2&&!object.Equals(ReadSetting(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme"),1));
-  var keys="CanvasBg Card Ink Muted Soft Hint Link Header Seal Success GeoBg Failure".Split(' ');
-  var colors=(dark?"#091420 #101F2E #E8F2FF #ADC3D9 #203549 #15374B #59D8E9 #112940 #31D2BC #66EDD1 #21425E #FFB399":"#F2F5F9 #FFFFFF #172D48 #506880 #E6EDF6 #DFEBF9 #0666AB #FFFFFF #087668 #00695C #DCEBFA #A63423").Split(' ');
+  var keys="CanvasBg Card Ink Muted Soft Hint Link Header Seal Success GeoBg Failure SelectedRow".Split(' ');
+  var colors=(dark?"#091420 #101F2E #E8F2FF #ADC3D9 #203549 #15374B #59D8E9 #112940 #31D2BC #66EDD1 #21425E #FFB399 #183B52":"#F2F5F9 #FFFFFF #172D48 #506880 #E6EDF6 #DFEBF9 #0666AB #FFFFFF #087668 #00695C #DCEBFA #A63423 #DBEBFD").Split(' ');
   for(int i=0;i<keys.Length;i++)w.Resources[keys[i]]=new SolidColorBrush((Color)ColorConverter.ConvertFromString(colors[i]));
   Btn("Theme").Content=L.T("پوسته • ")+new[]{L.T("تاریک"),L.T("روشن"),L.T("سیستم")}[mode];
-  if(rows!=null)ShowRows();
+  if(viewsReady)ApplyView();else if(rows!=null)ShowRows();
  }
  void ThemeInit(bool demo){
   if(!demo){

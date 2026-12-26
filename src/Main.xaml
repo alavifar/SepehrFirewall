@@ -2,27 +2,60 @@
 <Window.Resources>
  <Style TargetType="Button">
   <Setter Property="Background" Value="{DynamicResource Soft}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="13,10"/><Setter Property="Margin" Value="0,0,7,0"/>
-  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="7"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".82"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Face" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="7"><ContentPresenter x:Name="Caption" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".82"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Soft}"/><Setter TargetName="Caption" Property="TextElement.Foreground" Value="{DynamicResource Muted}"/><Setter Property="Opacity" Value=".68"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
  </Style>
  <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource Soft}"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="Padding" Value="10,11"/><Setter Property="BorderThickness" Value="0"/></Style>
- <Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Padding="10,0" Background="{TemplateBinding Background}"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Padding="10,0" Background="{TemplateBinding Background}"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter><Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource SelectedRow}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger></Style.Triggers></Style>
+ <Style x:Key="RowCommand" TargetType="MenuItem">
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
+    <Border x:Name="Item" Background="Transparent" CornerRadius="6" Padding="14,8"><ContentPresenter ContentSource="Header" RecognizesAccessKey="False"/></Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource Hint}"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".88"/></Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="PopupBox" TargetType="ContextMenu">
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
+   <Border Padding="6" CornerRadius="11" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Soft}" BorderThickness="1"><ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
 </Window.Resources>
 <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-<Border Background="{DynamicResource Header}" Padding="28,22">
-<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.43*"/><ColumnDefinition Width=".85*"/><ColumnDefinition Width="1.07*"/><ColumnDefinition Width="1.07*"/><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+<Border Background="{DynamicResource Header}" Padding="26,16">
+<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.43*"/><ColumnDefinition Width=".85*"/><ColumnDefinition Width="1.07*"/><ColumnDefinition x:Name="RouteCol" Width="1.07*"/><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
 <Path x:Name="HeaderShield" FlowDirection="LeftToRight" Fill="{DynamicResource Seal}" Data="M22,0 L42,8 V24 Q41,40 22,49 Q3,40 2,24 V8 Z M34,16 L18,33 8,23 11,20 18,27 31,13 Z" Margin="0,0,14,0"/>
 <StackPanel><TextBlock x:Name="ProductTitle" Text="{DynamicResource Text1}" FontSize="21" Foreground="{DynamicResource Ink}" FontWeight="Bold"/><TextBlock Text="{DynamicResource Text2}" Foreground="{DynamicResource Muted}" Margin="0,5,0,0"/></StackPanel></StackPanel>
 <StackPanel Grid.Column="1"><TextBlock Text="{DynamicResource Text3}" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Net" Foreground="{DynamicResource Success}" FontSize="18" Margin="0,10,0,0"/></StackPanel>
 <StackPanel Grid.Column="2"><TextBlock x:Name="IpTitle" TextTrimming="CharacterEllipsis" Text="{DynamicResource Text4}" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Ip" HorizontalAlignment="Left" FlowDirection="LeftToRight" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="17" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
-<StackPanel Grid.Column="3"><TextBlock x:Name="RouteTitle" Text="{DynamicResource Text5}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Route" HorizontalAlignment="Left" FlowDirection="LeftToRight" Foreground="{DynamicResource Success}" FontFamily="Segoe UI" FontSize="17" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+<StackPanel x:Name="RouteBox" Grid.Column="3"><TextBlock x:Name="RouteTitle" Text="{DynamicResource Text5}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="Route" HorizontalAlignment="Left" FlowDirection="LeftToRight" Foreground="{DynamicResource Success}" FontFamily="Segoe UI" FontSize="17" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
 <StackPanel Grid.Column="4"><TextBlock Text="{DynamicResource Text6}" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="PublicIp" HorizontalAlignment="Left" FlowDirection="LeftToRight" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="17" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
 <StackPanel Grid.Column="5"><TextBlock Text="{DynamicResource Text7}" Foreground="{DynamicResource Muted}"/><Button x:Name="Geo" Background="{DynamicResource GeoBg}" Foreground="{DynamicResource Ink}" Padding="5,7" Margin="0,7,0,0" Content="{DynamicResource Content8}"/></StackPanel>
 </Grid></Border>
-<Grid Grid.Row="1" Margin="25,20,25,12" x:Name="PanelBody"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-<DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="Apps" Content="{DynamicResource Content9}" Background="#1164C0" Foreground="White"/><Button x:Name="Folder" Content="{DynamicResource Content10}"/><Button x:Name="FileBtn" Content="{DynamicResource Content11}"/></StackPanel>
-<StackPanel><TextBlock Text="{DynamicResource Text12}" FontWeight="Bold" FontSize="23"/><TextBlock x:Name="Summary" Foreground="{DynamicResource Muted}" Margin="0,6,0,0"/></StackPanel></DockPanel>
-<Border Grid.Row="1" Margin="0,16,0,12" Background="{DynamicResource Hint}" CornerRadius="8" Padding="14,11"><DockPanel><Button DockPanel.Dock="Right" x:Name="Offline" Content="{DynamicResource Content13}"/><Button DockPanel.Dock="Right" x:Name="Verify" Content="{DynamicResource Content14}"/><Button DockPanel.Dock="Right" x:Name="Helpers" Background="#087668" Foreground="White" Content="{DynamicResource Content15}"/><Button DockPanel.Dock="Right" x:Name="StrictRun" Content="{DynamicResource Content16}" Background="#1164C0" Foreground="White" ToolTip="{DynamicResource ToolTip17}"/><StackPanel VerticalAlignment="Center"><TextBlock FontWeight="Bold" Text="{DynamicResource Text18}"/><TextBlock Text="{DynamicResource Text19}" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
+<Grid Grid.Row="1" Margin="24,16,24,14" x:Name="PanelBody">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<DockPanel Margin="0,0,0,14">
+ <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+  <Border Background="{DynamicResource Soft}" CornerRadius="10" Padding="4" Margin="0,0,14,0">
+   <StackPanel Orientation="Horizontal"><Button x:Name="BasicView" MinWidth="76" Margin="0" Padding="12,7"/><Button x:Name="ProView" MinWidth="76" Margin="0" Padding="12,7"/></StackPanel>
+  </Border>
+  <Button x:Name="AddMenu" Background="#1263BF" Foreground="White" Margin="0" FontWeight="Bold" Padding="18,10"/>
+  <StackPanel x:Name="AddGroup" Orientation="Horizontal"><Button x:Name="Apps" Content="{DynamicResource Content9}" Background="#1164C0" Foreground="White"/><Button x:Name="Folder" Content="{DynamicResource Content10}"/><Button x:Name="FileBtn" Content="{DynamicResource Content11}"/></StackPanel>
+ </StackPanel>
+ <StackPanel VerticalAlignment="Center"><TextBlock Text="{DynamicResource Text12}" FontSize="23" FontWeight="Bold"/><TextBlock x:Name="Summary" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+</DockPanel>
+<Grid x:Name="GlobalTools" Grid.Row="1" Margin="0,0,0,12">
+ <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+ <Border Background="{DynamicResource Card}" CornerRadius="11" Padding="13,10,6,10"><DockPanel>
+  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="StopAll" Content="{DynamicResource Content31}"/><Button x:Name="FreeAll" Content="{DynamicResource Content32}"/></StackPanel>
+  <TextBlock x:Name="ListLabel" FontWeight="Bold" VerticalAlignment="Center"/>
+ </DockPanel></Border>
+ <Border Grid.Column="2" Background="{DynamicResource Card}" CornerRadius="11" Padding="13,10,6,10"><DockPanel>
+  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="Refresh" Content="{DynamicResource Content35}"/><Button x:Name="Verify" Content="{DynamicResource Content14}"/></StackPanel>
+  <TextBlock x:Name="ReviewLabel" FontWeight="Bold" VerticalAlignment="Center"/>
+ </DockPanel></Border>
+</Grid>
 <Border Grid.Row="2" Background="{DynamicResource Card}" CornerRadius="10" Padding="10"><Grid>
 <DataGrid x:Name="Table" EnableRowVirtualization="True" IsReadOnly="True" AutoGenerateColumns="False" CanUserReorderColumns="False" CanUserAddRows="False" RowHeight="55" HeadersVisibility="Column" Background="{DynamicResource Card}" BorderThickness="0" GridLinesVisibility="Horizontal" RowBackground="{DynamicResource Card}" Foreground="{DynamicResource Ink}" HorizontalGridLinesBrush="{DynamicResource Soft}" SelectionMode="Extended" SelectionUnit="FullRow">
 <DataGrid.Resources><SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#D8EBFF"/><SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#11375B"/></DataGrid.Resources>
@@ -40,15 +73,28 @@
 <DataGridTextColumn Binding="{Binding Kind}" Width="136"/>
 <DataGridTextColumn Binding="{Binding Count}" Width="75"/>
 <DataGridTextColumn Binding="{Binding Target}" Width="*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="FlowDirection" Value="LeftToRight"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/><Setter Property="ToolTip" Value="{Binding Target}"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
-<DataGridTemplateColumn Width="177"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Status}" ToolTip="{Binding StatusTip}" Foreground="{Binding Tone}" FontWeight="Bold"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Incomplete}" Value="True"><Setter Property="Cursor" Value="Hand"/><Setter Property="TextDecorations" Value="Underline"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+<DataGridTemplateColumn Width="177"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding VisibleStatus}" ToolTip="{Binding StatusTip}" Foreground="{Binding Tone}" FontWeight="Bold"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Incomplete}" Value="True"><Setter Property="Cursor" Value="Hand"/><Setter Property="TextDecorations" Value="Underline"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
 </DataGrid.Columns></DataGrid>
 <StackPanel x:Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"><TextBlock Text="{DynamicResource Text26}" FontSize="19" HorizontalAlignment="Center" FontWeight="Bold"/><TextBlock Margin="0,12,0,0" Foreground="{DynamicResource Muted}" Text="{DynamicResource Text27}"/></StackPanel>
 </Grid></Border>
-<StackPanel Grid.Row="3" Margin="0,14,0,0">
-<TextBlock Foreground="{DynamicResource Muted}" Text="{DynamicResource Text28}" Margin="0,0,0,10"/>
-<WrapPanel><Button x:Name="Stop" Content="{DynamicResource Content29}" Background="#B73447" Foreground="White"/><Button x:Name="Allow" Content="{DynamicResource Content30}" Background="#087668" Foreground="White"/><Button x:Name="StopAll" Content="{DynamicResource Content31}"/><Button x:Name="FreeAll" Content="{DynamicResource Content32}"/><Button x:Name="Details" Content="{DynamicResource Content33}"/><Button x:Name="Delete" Content="{DynamicResource Content34}"/><Button x:Name="Refresh" Content="{DynamicResource Content35}"/><Button x:Name="Options" Background="{DynamicResource Hint}" Foreground="{DynamicResource Link}" Content="{DynamicResource OptionsText}"/><Button x:Name="Help" Content="{DynamicResource Content36}"/></WrapPanel></StackPanel>
-</Grid>
-<Border Grid.Row="2" Background="{DynamicResource Card}" Padding="25,9"><DockPanel FlowDirection="LeftToRight">
+<Grid Grid.Row="3" Margin="0,12,0,0">
+<Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition x:Name="ExpertCol" Width="*"/></Grid.ColumnDefinitions>
+<Border CornerRadius="11" Padding="14,10,7,11" Background="{DynamicResource Card}">
+ <StackPanel>
+  <DockPanel Margin="0,0,7,8"><TextBlock DockPanel.Dock="Right" x:Name="SelectionCount" Foreground="{DynamicResource Link}" FontWeight="Bold"/><TextBlock x:Name="SelectLabel" FontWeight="Bold"/></DockPanel>
+  <DockPanel><WrapPanel DockPanel.Dock="Left"><Button Padding="9,9" x:Name="Stop" Content="{DynamicResource Content29}" Background="#B73447" Foreground="White"/><Button Padding="9,9" x:Name="Allow" Content="{DynamicResource Content30}" Background="#087668" Foreground="White"/><Button Padding="9,9" x:Name="Details" Content="{DynamicResource Content33}"/><Button Padding="9,9" x:Name="Delete" Content="{DynamicResource Content34}"/></WrapPanel>
+  <TextBlock x:Name="SimpleHint" VerticalAlignment="Center" TextAlignment="Right" Foreground="{DynamicResource Muted}" Margin="8,0,8,0" TextWrapping="Wrap"/></DockPanel>
+ </StackPanel>
+</Border>
+<Border x:Name="ExpertTools" Grid.Column="1" Margin="12,0,0,0" CornerRadius="11" Padding="14,10,7,11" Background="{DynamicResource Card}">
+ <StackPanel><TextBlock x:Name="ExpertLabel" FontWeight="Bold" Margin="0,0,0,8"/>
+ <WrapPanel><Button Padding="9,9" x:Name="Helpers" Background="#087668" Foreground="White" Content="{DynamicResource Content15}"/><Button Padding="9,9" x:Name="StrictRun" Content="{DynamicResource Content16}" Background="#1164C0" Foreground="White" ToolTip="{DynamicResource ToolTip17}"/><Button Padding="9,9" x:Name="Offline" Content="{DynamicResource Content13}"/></WrapPanel>
+ </StackPanel>
+</Border>
+</Grid></Grid>
+<Border Grid.Row="2" Background="{DynamicResource Header}" Padding="24,10,17,10"><DockPanel FlowDirection="LeftToRight">
 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0"><Button x:Name="Theme" Content="{DynamicResource Content37}" ToolTip="{DynamicResource ToolTip38}"/><Button x:Name="LanguageButton" Background="{DynamicResource Hint}" Foreground="{DynamicResource Link}" Content="{DynamicResource Content39}" ToolTip="{DynamicResource ToolTip40}"/></StackPanel>
-<TextBlock FontSize="15" x:Name="Log" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" MaxHeight="65"/></DockPanel></Border>
+<StackPanel x:Name="Support" DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0"><Button x:Name="Options" Background="{DynamicResource Hint}" Foreground="{DynamicResource Link}" Content="{DynamicResource OptionsText}"/><Button x:Name="Help" Content="{DynamicResource Content36}"/></StackPanel>
+<TextBlock FontSize="15" x:Name="Log" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" MaxHeight="65" TextTrimming="CharacterEllipsis"/>
+</DockPanel></Border>
 </Grid></Window>

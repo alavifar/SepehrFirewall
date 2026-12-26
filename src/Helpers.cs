@@ -211,9 +211,15 @@ partial class App {
     links.Children.Add(link);
    }
    links.Children.Add(new TextBlock{Text=L.T("پس از ذخیره و قطع فعال می‌شود. میان‌بر عادی محفظه ندارد."),VerticalAlignment=VerticalAlignment.Center,Foreground=Paint("Muted")});
+   var addFiles=new WrapPanel{Margin=new Thickness(0,0,0,9)};
+   addFiles.Children.Add(folder);addFiles.Children.Add(manual);
+   addFiles.Children.Add(new TextBlock{Text=Words("افزودن پیوست به همین برنامه","Attach to this app"),Foreground=Paint("Muted"),VerticalAlignment=VerticalAlignment.Center});
+   ok.Background=System.Windows.Media.Brushes.Teal;ok.Foreground=System.Windows.Media.Brushes.White;
+   buttons.Children.Add(ok);
+   buttons.Children.Add(new Button{Content=L.T("انصراف"),IsCancel=true,Style=(Style)w.Resources[typeof(Button)],Background=Paint("Soft"),Foreground=Paint("Ink")});
+   strict.Margin=new Thickness(16,0,16,0);
    buttons.Children.Add(strict);
-   buttons.Children.Add(folder);buttons.Children.Add(manual);buttons.Children.Add(ok);
-   foreach(var el in new FrameworkElement[]{note,auto,links,filter,search,buttons}){DockPanel.SetDock(el,el==buttons?Dock.Bottom:Dock.Top);panel.Children.Add(el);}
+   foreach(var el in new FrameworkElement[]{note,auto,links,addFiles,filter,search,buttons}){DockPanel.SetDock(el,el==buttons?Dock.Bottom:Dock.Top);panel.Children.Add(el);}
    panel.Children.Add(scroll);d.Content=panel;
    if(d.ShowDialog()!=true){if(launch)System.Threading.SynchronizationContext.Current.Post(delegate{RunStrict();},null);return;}
    var nextFiles=checks.Where(c=>c.IsChecked==true).Select(c=>(string)c.Tag).ToList();

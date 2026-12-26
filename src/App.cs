@@ -23,7 +23,7 @@ using Forms=System.Windows.Forms;
 
 partial class App{
  Window w; List<Entry> rows; bool _busy,geo,fetching;
- bool busy{get{return _busy;}set{_busy=value;Btn("LanguageButton").IsEnabled=Btn("Theme").IsEnabled=!value;}} DateTime next;
+ bool busy{get{return _busy;}set{_busy=value;Btn("Options").IsEnabled=Btn("Help").IsEnabled=Btn("LanguageButton").IsEnabled=Btn("Theme").IsEnabled=!value;}} DateTime next;
  DispatcherTimer tick=new DispatcherTimer{Interval=TimeSpan.FromSeconds(30)};
  T Get<T>(string name) where T:class{return w.FindName(name) as T;}
  TextBlock Text(string n){return Get<TextBlock>(n);}
@@ -36,7 +36,7 @@ partial class App{
    L.English=args.Contains("--preview")||args.Contains("--test")||args.Contains("--startup-test")
     ?args.Contains("--en"):object.Equals(ReadSetting(@"HKEY_CURRENT_USER\"+Settings,"Language"),"en");
    if(args.Length>0&&args[0]=="--strict")return FromLink(args);
-   if(args.Contains("--startup-test")){new Application();var startup=new App();startup.Init(false);startup.ShowRows();startup.CheckLanguages();return 0;}
+   if(args.Contains("--startup-test")){new Application();var startup=new App();startup.Init(false);startup.ShowRows();startup.CheckLanguages();startup.CheckViews();return 0;}
    if(args.Contains("--addresses")){var all=Addresses();var best=BestRoute();Console.Error.WriteLine("LAN="+LocalAddress(all,best)+" Route="+all.FirstOrDefault(a=>a.Index==best));return 0;}
    if(args.Contains("--probe"))return Tests.Probe();if(args.Contains("--test")){Tests.Run();return 0;}
    if(args.Contains("--integration")){try{return Tests.Integration();}catch(Exception exc){return exc.HResult;}}if(args.Contains("--check")){Engine.Check();return 0;} var demo=args.Contains("--preview");
@@ -48,7 +48,7 @@ partial class App{
     if(!first){MessageBox.Show(L.T("یک نسخه از سپهر در حال اجراست."),Release.Caption);return 1;}
     var application=new Application();
     var app=new App();app.Init(demo);
-    if(demo){if(args.Contains("--light")){app.mode=1;app.ApplyTheme();}app.Render();return 0;}
+    if(demo){app.ChooseView(args.Contains("--pro"));if(args.Contains("--light")){app.mode=1;app.ApplyTheme();}app.Render();return 0;}
     application.Run(app.w);
    }
    return 0;
@@ -66,7 +66,7 @@ partial class App{
    var frames=new IconBitmapDecoder(ico,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad).Frames;
    w.Icon=frames.First(f=>f.PixelWidth==32);
   }
-  ThemeInit(demo);LanguageInit(demo);InitPreferences(demo);if(demo)return;
+  ThemeInit(demo);LanguageInit(demo);InitPreferences(demo);InitViews(demo);if(demo)return;
   rows=Engine.Read();
   MonitorInit();Btn("Verify").Click+=delegate{Verify();};
   Btn("Offline").Click+=delegate{Offline();};
@@ -74,14 +74,14 @@ partial class App{
   Btn("Helpers").Click+=delegate{Helpers();};
   Btn("Apps").Click+=async delegate{
    try{
-    Btn("LanguageButton").IsEnabled=Btn("Apps").IsEnabled=false;
+    Btn("AddMenu").IsEnabled=Btn("LanguageButton").IsEnabled=Btn("Apps").IsEnabled=false;
     var list=await Task.Run(()=>Engine.Catalog());
     var item=Pick(list);
     if(item==null)return;
     if(item.Target==""){Say(L.T("مسیر نصب در ویندوز ثبت نشده است. فایل اجرایی را انتخاب کنید."));BrowseFile(item.Name);}
     else if(item.Tree)Add(item.Name,item.Target,true);
     else FileChoice(item.Name,item.Target);
-   }catch(Exception x){Say(x.Message);}finally{Btn("Apps").IsEnabled=true;Btn("LanguageButton").IsEnabled=!busy;}
+   }catch(Exception x){Say(x.Message);}finally{Btn("AddMenu").IsEnabled=Btn("Apps").IsEnabled=true;Btn("LanguageButton").IsEnabled=!busy;}
   };
   Btn("Folder").Click+=delegate{
    using(var d=new Forms.FolderBrowserDialog{Description=Release.Caption+L.T(" • پوشهٔ اختصاصی برنامه را انتخاب کنید"),ShowNewFolderButton=false})
@@ -94,9 +94,9 @@ partial class App{
   Btn("FreeAll").Click+=delegate{Change(false,true,false);};
   Btn("Delete").Click+=delegate{Change(false,false,true);};
   Btn("Details").Click+=delegate{Details();};
-  Table.MouseDoubleClick+=delegate{var r=Table.SelectedItem as Entry;if(r==null||!r.Incomplete)Details();};
+  Table.MouseDoubleClick+=(sender,ev)=>{if(ev.ChangedButton!=System.Windows.Input.MouseButton.Left||RowAt(ev)==null)return;var r=Table.SelectedItem as Entry;if(r==null||!r.Incomplete)Details();};
   Btn("Refresh").Click+=delegate{next=DateTime.MinValue;Network();Sync(false);};
-  Btn("Help").Click+=delegate{Prompt(L.T("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nدر «تنظیمات» فاصلهٔ پایش و آیکون ردیف را تغییر دهید. برای راهنمای رفع «بررسی ناقص» روی ردیف کلیک کنید. تغییرات پوشه جداگانه پایش می‌شوند. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای منع فرزند از همهٔ میان‌برها، حفاظت خودکار را در حالت پیشرفته ذخیره کنید و پیش از اجرای مجدد تطبیق را بزنید. برای محفظهٔ جداگانه، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. در حالت پیشرفته می‌توانید برای دسکتاپ یا آغاز ویندوز میان‌بر محفظه بسازید. اجرای مستقیم و میان‌برهای عادی محفظه ندارند.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید."),false,false,true);};
+  Btn("Help").Click+=delegate{Prompt(Words("نمای ساده برای افزودن، قطع و رفع قطع است. برای فایل و پوشه از «افزودن برنامه» استفاده کنید. برای جزئیات، آیکون یا حذف روی ردیف راست‌کلیک کنید. برای ابزارهای کل فهرست، تطبیق قوانین، حالت پیشرفته و اجرای محدود به نمای حرفه‌ای بروید.","In Simple view, use Add app to choose installed apps, files or folders. Select rows to block or unblock. Right-click for details, icon settings or removal. Switch to Professional for bulk actions, verification, advanced settings and restricted launches.")+"\n\n"+L.T("ردیف جدید ابتدا آزاد است. پس از بررسی جزئیات، «قطع» را بزنید. قوانین برای ورود و خروج در تمام نمایه‌ها باقی می‌مانند. پیش از قطع، برنامهٔ هدف را کاملاً ببندید و بعد از تأیید قوانین دوباره اجرا کنید.\n\nدر «تنظیمات» فاصلهٔ پایش و آیکون ردیف را تغییر دهید. برای راهنمای رفع «بررسی ناقص» روی ردیف کلیک کنید. تغییرات پوشه جداگانه پایش می‌شوند. فایل جدید ممکن است پیش از پایش متصل شود. برای افزودن مسیرهای بیرونی «حالت پیشرفته» و برای جداسازی شبکه «اجرای ایزوله» را انتخاب کنید. اجرای ایزوله فقط نسخهٔ داخل محیط موقت را پوشش می‌دهد. «ثبت محلی» یعنی مشخصات قوانین محلی خوانده شده است و تضمین قطع تمام ترافیک نیست.\n\nبرای منع فرزند از همهٔ میان‌برها، حفاظت خودکار را در حالت پیشرفته ذخیره کنید و پیش از اجرای مجدد تطبیق را بزنید. برای محفظهٔ جداگانه، یک ردیف مسدود را انتخاب و «اجرای سخت‌گیرانه» را بزنید. در حالت پیشرفته می‌توانید برای دسکتاپ یا آغاز ویندوز میان‌بر محفظه بسازید. اجرای مستقیم و میان‌برهای عادی محفظه ندارند.\n\nبرای پاک‌سازی قوانین، رفع قطع همه را بزنید و نتیجه را بررسی کنید. برای حذف اطلاعات فهرست، همهٔ ردیف‌ها را انتخاب و حذف کنید."),false,false,true);};
   Btn("Geo").Click+=delegate{
    if(geo)geo=false;
    else geo=Ask(L.T("برای دریافت آی‌پی عمومی و موقعیت تقریبی، هر پنج دقیقه در این نشست به ipinfo.io درخواست ارسال شود؟ سرویس آی‌پی خروجی شما را می‌بیند. برای توقف دوباره همین دکمه را بزنید."));
@@ -163,10 +163,14 @@ partial class App{
   Sync(true);
  }
  void ShowRows(){
+  foreach(var item in rows)item.SimpleDisplay=!professional;
   foreach(var item in rows)item.Tone=(item.Status==L.T("ثبت محلی")||item.Status==L.T("قطع و منع فرزند"))?(dark?"#4BE0C3":"#04796A"):item.Status==L.T("بدون قانون سپهر")?(dark?"#B5CADF":"#475C77"):(dark?"#FFC37B":"#BA5217");
   var chosen=Table.SelectedItems.Cast<Entry>().ToList();Table.ItemsSource=rows;Table.Items.Refresh();foreach(var e in chosen)if(rows.Contains(e)&&!Table.SelectedItems.Contains(e))Table.SelectedItems.Add(e);
   Get<StackPanel>("Empty").Visibility=rows.Count==0?Visibility.Visible:Visibility.Collapsed;
-  Text("Summary").Text=rows.Count+L.T(" ردیف     •     ")+rows.Count(x=>x.Block)+L.T(" درخواست قطع     •     ")+rows.SelectMany(e=>e.Known).Distinct(Engine.CI).Count()+L.T(" فایل یکتا");
+  UpdateActions();
+  int total=rows.Count,blocked=rows.Count(x=>x.Block),files=rows.SelectMany(e=>e.Known).Distinct(Engine.CI).Count();
+  Text("Summary").Text=total+Words(" برنامه  •  ",total==1?" app  •  ":" apps  •  ")+blocked+Words(" درخواست قطع",blocked==1?" block requested":" blocks requested")+
+   (professional?"  •  "+files+Words(" فایل یکتا",files==1?" file":" files"):"");
  }
  async void Sync(bool save){
   if(busy)return;busy=true;
@@ -264,14 +268,14 @@ partial class App{
    }
    e.AutoStrict=i==0;e.Status=e.Warning!=null?L.T("بررسی ناقص"):e.AutoStrict?L.T("قطع و منع فرزند"):e.Block?L.T("ثبت محلی"):L.T("بدون قانون سپهر");e.Tone=e.Block?"#04796A":"#475C77";rows.Add(e);
   }
-  ShowRows();Text("Net").Text=L.T("●  متصل");Text("IpTitle").Text=L.T("محلی • وای‌فای");Text("Ip").Text="192.168.1.24";Text("RouteTitle").Text=L.T("مجازی • تونل");Text("Route").Text="10.0.0.8";Text("PublicIp").Text="203.0.113.42";Btn("Geo").Content=L.T("تهران، ایران");
+  ShowRows();Table.SelectedIndex=1;Text("Net").Text=L.T("●  متصل");Text("IpTitle").Text=L.T("محلی • وای‌فای");Text("Ip").Text="192.168.1.24";Text("RouteTitle").Text=L.T("مجازی • تونل");Text("Route").Text="10.0.0.8";Text("PublicIp").Text="203.0.113.42";Btn("Geo").Content=L.T("تهران، ایران");
   Text("Log").Text=L.T("پیش‌نمایش با داده‌های نمونه   •   پایش تغییرات پوشه و بازبینی دوره‌ای");
   var v=(FrameworkElement)w.Content;w.Content=null;v.FlowDirection=L.Direction;v.FontFamilyValue(w);
   var size=new Size(1140,720);v.Measure(size);v.Arrange(new Rect(size));v.UpdateLayout();w.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));v.UpdateLayout();
   var bmp=new RenderTargetBitmap(1140,720,96,96,PixelFormats.Pbgra32);var dv=new DrawingVisual();
   using(var c=dv.RenderOpen()){c.DrawRectangle(w.Background,null,new Rect(size));c.DrawRectangle(new VisualBrush(v),null,new Rect(size));}
   bmp.Render(dv);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
-  using(var f=File.Create("preview"+(L.English?"-en":"")+(dark?"":"-light")+".png"))encoder.Save(f);
+  using(var f=File.Create("preview"+(professional?"-pro":"")+(L.English?"-en":"")+(dark?"":"-light")+".png"))encoder.Save(f);
  }
 }
 static class PreviewStyle{
